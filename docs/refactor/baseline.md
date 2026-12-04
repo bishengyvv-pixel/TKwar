@@ -62,7 +62,7 @@ npm run golden                # 重建 golden JSON（只在明确要改行为时
 | P4a | 敌人 AI 拆到 `sim/ai/`（movement + 4 个兵种 + Boss 阶段），`enemies.js` 711 → 438 行 | test 75/75；smoke 快照一致；产物 618,585 B（+0.04%）；Boss 实机跑完 volley→pause1→warn→charge→pause2→rain | `3ffe001` |
 
 | P4 | 敌人三层拆分：`sim/ai/`（AI）、`sim/collision` + `sim/combat`（接触/分离/伤害/死亡）、`game/enemies/view.js`（表现）；`enemies.js` 711 → 204 行 | test 90/90；smoke 快照逐字段一致（draw calls 64、tris 66,340）；产物 619,269 B（+0.15%）；CDP 实机验证自爆车/连锁/Boss 招式 | `37f6510` |
-| P5 | 弹道拆分：规则进 `sim/projectiles/{shell,bullet,mortar,barrel}.js`（注入 raycast / 伤害端口），实例池与每帧提交进 `game/projectiles/view.js`；`projectiles.js` 只留开火入口与编排 | test 100/100；smoke 快照逐字段一致（draw calls 64、tris 66,340）；产物 620,171 B（+0.15%）；CDP 实机验证主炮命中/油桶连锁/迫击炮落点/敌方子弹 | `7010e45` |
+| P5 | 弹道拆分：规则进 `sim/projectiles/{shell,bullet,mortar,barrel}.js`（注入 raycast / 伤害端口），实例池与每帧提交进 `game/projectiles/view.js`；`projectiles.js` 只留开火入口与编排 | test 100/100；smoke 快照逐字段一致（draw calls 64、tris 66,340）；产物 620,171 B（+0.15%）；CDP 实机验证主炮命中/油桶连锁/迫击炮落点/敌方子弹 | `d0ded85` |
 ### P1 记录
 
 - 波次三件事被拆开：**规格**（`waveSpec`，纯函数）、**出生点**（`spawnPoint`，纯函数）、**节奏**（`SpawnScheduler`，只认注入的 `pickPoint` / `spawn` 回调）。`Director` 退化成把三者接到 `game` 上的薄壳。
