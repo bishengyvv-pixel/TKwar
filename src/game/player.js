@@ -38,6 +38,7 @@ export class Player {
   get heading() { return this.drive.heading; }
   get speed() { return this.drive.speed; }
   get turretYaw() { return this.drive.turretYaw; }
+  get gunPitch() { return this.drive.gunPitch; }
   get dist() { return this.drive.dist; }
   get radius() { return P.radius; }
   get stats() { return this.combat.stats; }
@@ -83,6 +84,7 @@ export class Player {
 
   aimAt(point) {
     this.drive.aim.x = point.x;
+    this.drive.aim.y = point.y === undefined ? P.aimPlaneY : point.y;
     this.drive.aim.z = point.z;
   }
 

@@ -117,6 +117,9 @@ export class EnemyManager {
     const e = {
       type, def, tier, wave,
       x, z, y: type === "drone" ? def.height : 0,
+      // 命中用的垂直带：无人机悬停高度是身体中心，按 ±半高；地面单位从 0 到车高
+      y0: type === "drone" ? def.height - def.bodyH / 2 : 0,
+      y1: type === "drone" ? def.height + def.bodyH / 2 : def.bodyH,
       r: def.radius,
       hp, maxHp: hp, dmgMul: scale.dmg,
       alive: true, model, flash: 0, flashing: false, age: Math.random() * 3,

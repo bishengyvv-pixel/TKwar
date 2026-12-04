@@ -89,7 +89,7 @@ test("shellImpact：直接命中只吃直接伤害，波及的其他敌人吃溅
   const far = enemy(40, 40);
   ctx.enemies = [target, near, far];
   const s = { scored: false };
-  const hit = shellImpact(s, 0, 5, "enemy", target, ctx);
+  const hit = shellImpact(s, 0, 1.45, 5, "enemy", target, ctx);
   assert.equal(hit, true);
   const direct = ctx.calls.damage.find((c) => c.e === target);
   assert.equal(direct.amount, 60);
@@ -106,7 +106,7 @@ test("shellImpact：同一发炮弹只计一次命中", () => {
   const target = enemy(0, 5);
   ctx.enemies = [target];
   const s = { scored: true };
-  shellImpact(s, 0, 5, "enemy", target, ctx);
+  shellImpact(s, 0, 1.45, 5, "enemy", target, ctx);
   assert.equal(ctx.calls.noteHit, 0);
 });
 

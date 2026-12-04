@@ -21,18 +21,19 @@ export class World {
     return pos;
   }
 
-  // 线段上最近的障碍；rocksOnly 为 true 时只看岩石。返回 { obstacle, t } 或 null
-  raycast(ax, az, bx, bz, radius = 0, rocksOnly = false) {
+  // 线段上最近的障碍；rocksOnly 只看岩石；yAt(t) 给出炮弹在该处的高度，
+  // 高于障碍顶面（o.top）时直接越过。
+  raycast(ax, az, bx, bz, radius = 0, rocksOnly = false, yAt = null) {
     let best = null;
     let bt = 2;
     for (let i = 0; i < this.alive.length; i++) {
       const o = this.alive[i];
       if (rocksOnly && o.kind !== "rock") continue;
       const t = segmentCircleT(ax, az, bx, bz, o.x, o.z, o.r + radius);
-      if (t >= 0 && t < bt) {
-        bt = t;
-        best = o;
-      }
+      if (t < 0 || t >= bt) continue;
+      if (yAt && o.top !== undefined && yAt(t) > o.top) continue;
+      bt = t;
+      best = o;
     }
     return best ? { obstacle: best, t: bt } : null;
   }

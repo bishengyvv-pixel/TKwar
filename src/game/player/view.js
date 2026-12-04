@@ -36,6 +36,8 @@ export function syncModel(model, drive, pose) {
   model.root.rotation.y = drive.heading;
   model.turret.rotation.y = drive.turretYaw - drive.heading;
   model.gun.position.z = GUN_Z - pose.recoil * 0.4;
+  // 炮管俯仰：局部 +z 是炮口方向，抬头是对 X 轴的负旋转
+  model.gun.rotation.x = -drive.gunPitch;
   model.hull.rotation.x = pose.pitch;
   model.hull.rotation.z = pose.roll;
   model.hull.position.y = Math.sin(drive.dist * 3.2) * 0.012 * Math.min(1, Math.abs(drive.speed) / 3);

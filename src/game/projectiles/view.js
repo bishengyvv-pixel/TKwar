@@ -11,7 +11,6 @@ const MAX_MORTAR = 24;
 
 const _m = new THREE.Matrix4();
 const _q = new THREE.Quaternion();
-const _e = new THREE.Euler();
 const _p = new THREE.Vector3();
 const _s = new THREE.Vector3();
 const _z = new THREE.Vector3(0, 0, 1);
@@ -57,8 +56,9 @@ export class ProjectileView {
     this.shellPool.begin();
     for (let i = 0; i < shells.length; i++) {
       const s = shells[i];
-      _e.set(0, Math.atan2(s.dx, s.dz), 0);
-      _q.setFromEuler(_e);
+      // 3D 朝向：直接由方向向量构造，抬头/压炮都能看出来
+      _d.set(s.dx, s.dy, s.dz).normalize();
+      _q.setFromUnitVectors(_z, _d);
       _p.set(s.x, s.y, s.z);
       _s.set(1, 1, 1);
       this.shellPool.push(_m.compose(_p, _q, _s));

@@ -95,7 +95,7 @@ export function buildHudModel(game, out = createHudModel()) {
   const aim = p.aim;
   const cam = game.camera;
   if (aim && typeof cam.worldToScreen === "function") {
-    const ok = cam.worldToScreen(aim.x, CFG.player.aimPlaneY, aim.z, out.aim);
+    const ok = cam.worldToScreen(aim.x, aim.y === undefined ? CFG.player.aimPlaneY : aim.y, aim.z, out.aim);
     out.aim.on = !!ok;
     if (!ok) {
       out.aim.x = 50;
@@ -105,15 +105,22 @@ export function buildHudModel(game, out = createHudModel()) {
   if (aim && typeof p.turretYaw === "number" && typeof cam.worldToScreen === "function") {
     const ax = aim.x - p.pos.x;
     const az = aim.z - p.pos.z;
-    let gunDist = Math.hypot(ax, az);
+    const horiz = Math.hypot(ax, az);
+    let gunDist = horiz;
     if (!(gunDist > 4)) gunDist = 26;
     if (gunDist > 90) gunDist = 90;
     const gyaw = p.turretYaw;
-    const gx = p.pos.x + Math.sin(gyaw) * gunDist;
-    const gz = p.pos.z + Math.cos(gyaw) * gunDist;
-    const gOn = cam.worldToScreen(gx, CFG.player.aimPlaneY, gz, out.gun);
+    const gpitch = p.gunPitch || 0;
+    const cp = Math.cos(gpitch);
+    const gx = p.pos.x + Math.sin(gyaw) * gunDist * cp;
+    const gy = CFG.player.muzzleY + Math.sin(gpitch) * gunDist;
+    const gz = p.pos.z + Math.cos(gyaw) * gunDist * cp;
+    const gOn = cam.worldToScreen(gx, gy, gz, out.gun);
     out.gun.on = gOn && out.gun.x > -8 && out.gun.x < 108 && out.gun.y > -8 && out.gun.y < 108;
-    out.gun.aligned = Math.abs(wrapAngle(gyaw - Math.atan2(ax, az))) < 0.05;
+    // 双轴对齐：只看偏航时，炮管明明还压着就会变黄
+    const dYaw = Math.abs(wrapAngle(gyaw - Math.atan2(ax, az)));
+    const wantPitch = horiz >= 3 ? Math.atan2((aim.y === undefined ? CFG.player.aimPlaneY : aim.y) - CFG.player.muzzleY, horiz) : 0;
+    out.gun.aligned = dYaw < 0.05 && Math.abs(gpitch - wantPitch) < 0.035;
   }
 
   out.field.yaw = game.camera.yaw;

@@ -36,7 +36,7 @@ export class Projectiles {
       get vfx() { return game.vfx; },
       arenaRadius: CFG.arena.radius,
       tracerColor: PALETTE.fx.enemyTracer,
-      raycast: (ax, az, bx, bz, r) => game.world.raycast(ax, az, bx, bz, r),
+      raycast: (ax, az, bx, bz, r, rocksOnly, yAt) => game.world.raycast(ax, az, bx, bz, r, rocksOnly, yAt),
       raycastRocks: (ax, az, bx, bz) => game.world.raycast(ax, az, bx, bz, 0, true),
       damage: (e, amount, opts) => game.enemies.damage(e, amount, opts),
       knockback: (e, dx, dz, impulse) => game.enemies.knockback(e, dx, dz, impulse),
@@ -56,18 +56,21 @@ export class Projectiles {
   fireCannon(player) {
     const g = this.game;
     const yaw = player.turretYaw;
-    const dx = Math.sin(yaw);
-    const dz = Math.cos(yaw);
+    const pitch = player.gunPitch || 0;
+    const cp = Math.cos(pitch);
+    const dx = Math.sin(yaw) * cp;
+    const dy = Math.sin(pitch);
+    const dz = Math.cos(yaw) * cp;
     const m = player.muzzleWorld(_v);
     // 首帧扫掠从车体中心出发，避免贴身的敌人被炮口越过
     this.shells.push({
-      x: m.x, y: m.y, z: m.z, dx, dz,
-      px: player.pos.x, pz: player.pos.z, first: true,
+      x: m.x, y: m.y, z: m.z, dx, dy, dz,
+      px: player.pos.x, py: m.y, pz: player.pos.z, first: true,
       life: CFG.cannon.life, scored: false
     });
     g.score.noteShot();
     player.addRecoil();
-    g.vfx.muzzleFlash(m, { x: dx, y: 0, z: dz }, 1);
+    g.vfx.muzzleFlash(m, { x: dx, y: dy, z: dz }, 1);
     g.camera.addTrauma(0.18);
     g.sfx("cannon");
     // 抛壳：每 3 发补一层弹壳落地声，避免 1.4s 一发的节奏太密
@@ -79,14 +82,20 @@ export class Projectiles {
     const g = this.game;
     const st = player.stats;
     const yaw = player.turretYaw;
+    const pitch = player.gunPitch || 0;
+    const cp = Math.cos(pitch);
+    const sp = Math.sin(pitch);
     const a = yaw + (Math.random() * 2 - 1) * CFG.mg.spread;
-    const dx = Math.sin(a);
-    const dz = Math.cos(a);
+    const dx = Math.sin(a) * cp;
+    const dy = sp + (Math.random() * 2 - 1) * CFG.mg.spread;
+    const dz = Math.cos(a) * cp;
     const m = player.muzzleWorld(_v);
     // 机枪在炮管右侧、靠后一点
     const ox = m.x - dx * 1.6 - Math.cos(yaw) * 0.3;
+    const oy = m.y;
     const oz = m.z - dz * 1.6 + Math.sin(yaw) * 0.3;
     const ex = ox + dx * CFG.mg.range;
+    const ey = oy + dy * CFG.mg.range;
     const ez = oz + dz * CFG.mg.range;
 
     let tBest = 2;
@@ -97,21 +106,25 @@ export class Projectiles {
       const e = enemies[i];
       if (!e.alive) continue;
       const t = segmentCircleT(ox, oz, ex, ez, e.x, e.z, e.r);
-      if (t >= 0 && t < tBest) {
-        tBest = t;
-        kind = "enemy";
-        target = e;
-      }
+      if (t < 0 || t >= tBest) continue;
+      const hy = oy + (ey - oy) * t;
+      if (hy < e.y0 - 0.3 || hy > e.y1 + 0.3) continue;
+      tBest = t;
+      kind = "enemy";
+      target = e;
     }
-    const wh = g.world.raycast(ox, oz, ex, ez, 0);
+    const yAt = (t) => oy + (ey - oy) * t;
+    const wh = g.world.raycast(ox, oz, ex, ez, 0, false, yAt);
     if (wh && wh.t < tBest) {
       tBest = wh.t;
       kind = wh.obstacle.kind;
       target = wh.obstacle;
     }
-    const hx = ox + (ex - ox) * (kind ? tBest : 1);
-    const hz = oz + (ez - oz) * (kind ? tBest : 1);
-    const at = { x: hx, y: m.y, z: hz };
+    const tHit = kind ? tBest : 1;
+    const hx = ox + (ex - ox) * tHit;
+    const hy = oy + (ey - oy) * tHit;
+    const hz = oz + (ez - oz) * tHit;
+    const at = { x: hx, y: hy, z: hz };
 
     if (kind === "enemy") {
       g.vfx.hitSpark(at);
@@ -123,9 +136,9 @@ export class Projectiles {
     } else if (kind) {
       g.vfx.hitSpark(at);
     }
-    g.vfx.tracer({ x: ox, y: m.y, z: oz }, at);
-    g.vfx.muzzleFlash({ x: ox, y: m.y, z: oz }, { x: dx, y: 0, z: dz }, 0.4);
-    g.vfx.casing({ x: ox, y: m.y + 0.1, z: oz });
+    g.vfx.tracer({ x: ox, y: oy, z: oz }, at);
+    g.vfx.muzzleFlash({ x: ox, y: oy, z: oz }, { x: dx, y: dy, z: dz }, 0.4);
+    g.vfx.casing({ x: ox, y: oy + 0.1, z: oz });
     g.camera.addTrauma(0.03);
     g.sfx("mg");
   }
@@ -164,7 +177,7 @@ export class Projectiles {
       const r = stepShell(s, dt, ctx);
       if (r.impact) {
         this.shells.splice(i, 1);
-        shellImpact(s, r.x, r.z, r.kind, r.target, ctx);
+        shellImpact(s, r.x, r.y, r.z, r.kind, r.target, ctx);
         continue;
       }
       vfx.trail(r.x, s.y, r.z, PALETTE.fx.fire, 0.24, 0.1);

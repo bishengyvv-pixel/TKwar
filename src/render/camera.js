@@ -27,8 +27,11 @@ export class ChaseCamera {
     const dist = Math.hypot(C.back, C.up);
     const el = clamp(this.pitch, C.pitchMin, C.pitchMax);
     const back = dist * Math.cos(el);
-    this._tp.set(this.center.x - fx * back, dist * Math.sin(el), this.center.z - fz * back);
-    this._tl.set(this.center.x + fx * C.lookAhead, C.lookY, this.center.z + fz * C.lookAhead);
+    // 负俯仰（抬头看天）时相机不能钻进地面：压到最低高度，改抬高注视点
+    const py = Math.max(C.camMinY, dist * Math.sin(el));
+    const lift = el < 0 ? -el * C.lookUpLift : 0;
+    this._tp.set(this.center.x - fx * back, py, this.center.z - fz * back);
+    this._tl.set(this.center.x + fx * C.lookAhead, C.lookY + lift, this.center.z + fz * C.lookAhead);
   }
 
   snap(player) {
@@ -112,6 +115,27 @@ export class ChaseCamera {
     }
     out.x = o.x + d.x * t;
     out.z = o.z + d.z * t;
+    return out;
+  }
+
+  // 屏幕中心射线的 3D 瞄准点：优先取与 y=aimPlaneY 的交点（近处/地面），
+  // 射线朝上或交点太远时沿视线取 aimFar 处的点（天空目标）。
+  screenAim(ndcX, ndcY, out) {
+    const P = CFG.player;
+    this._ndc.set(ndcX, ndcY);
+    this._ray.setFromCamera(this._ndc, this.camera);
+    const o = this._ray.ray.origin;
+    const d = this._ray.ray.direction;
+    const t = d.y < -1e-4 ? (P.aimPlaneY - o.y) / d.y : -1;
+    if (t >= 2 && t <= 120) {
+      out.x = o.x + d.x * t;
+      out.y = o.y + d.y * t;
+      out.z = o.z + d.z * t;
+      return out;
+    }
+    out.x = o.x + d.x * P.aimFar;
+    out.y = o.y + d.y * P.aimFar;
+    out.z = o.z + d.z * P.aimFar;
     return out;
   }
 

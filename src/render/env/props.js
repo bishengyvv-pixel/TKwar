@@ -48,7 +48,7 @@ function placeRocks(root, rng, tryPlace, obstacles) {
     const r = rng.range(A.rockMin, A.rockMax);
     const pos = tryPlace(r, 5);
     if (!pos) continue;
-    obstacles.push({ kind: "rock", index: -1, x: pos.x, z: pos.z, r, alive: true, indestructible: true });
+    obstacles.push({ kind: "rock", index: -1, x: pos.x, z: pos.z, r, top: 2.2 + r * 0.6, alive: true, indestructible: true });
     defs[i % 3].push({ x: pos.x, z: pos.z, ry: rng.range(0, TAU), s: r * 0.9, light: rng.range(-0.04, 0.04) });
   }
   const color = new THREE.Color();
@@ -68,7 +68,7 @@ function placeRocks(root, rng, tryPlace, obstacles) {
 // 可摧毁道具：仙人掌、木箱、油桶
 function placeDestructibles(root, rng, tryPlace, obstacles) {
   const A = CFG.arena;
-  function makeProps(kind, count, radius, geo, material, outlineT, scaleFn) {
+  function makeProps(kind, count, radius, geo, material, outlineT, scaleFn, top) {
     const defs = [];
     for (let i = 0; i < count; i++) {
       const pos = tryPlace(radius, 1.4);
@@ -79,13 +79,13 @@ function placeDestructibles(root, rng, tryPlace, obstacles) {
     defs.forEach((d, i) => setInstance(inst.main, i, d.x, 0, d.z, 0, d.ry, 0, d.s, d.s, d.s));
     inst.main.instanceMatrix.needsUpdate = true;
     root.add(inst.main, inst.outline);
-    defs.forEach((d, i) => obstacles.push({ kind, index: i, x: d.x, z: d.z, r: radius, alive: true, indestructible: false }));
+    defs.forEach((d, i) => obstacles.push({ kind, index: i, x: d.x, z: d.z, r: radius, top, alive: true, indestructible: false }));
     return { inst, defs };
   }
   return {
-    cactus: makeProps("cactus", A.cacti, A.cactusRadius, cactusGeometry(), toonMat(PALETTE.cactus), CFG.render.outline, () => rng.range(0.8, 1.25)),
-    crate: makeProps("crate", A.crates, A.crateRadius, crateGeometry(), toonMat(PALETTE.crate), CFG.render.outline, () => 1),
-    barrel: makeProps("barrel", A.barrels, A.barrelRadius, barrelGeometry(), toonMat(PALETTE.barrel), CFG.render.outline, () => 1)
+    cactus: makeProps("cactus", A.cacti, A.cactusRadius, cactusGeometry(), toonMat(PALETTE.cactus), CFG.render.outline, () => rng.range(0.8, 1.25), 1.6),
+    crate: makeProps("crate", A.crates, A.crateRadius, crateGeometry(), toonMat(PALETTE.crate), CFG.render.outline, () => 1, 1.2),
+    barrel: makeProps("barrel", A.barrels, A.barrelRadius, barrelGeometry(), toonMat(PALETTE.barrel), CFG.render.outline, () => 1, 1.4)
   };
 }
 

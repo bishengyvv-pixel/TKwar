@@ -1,14 +1,14 @@
 // 车体运动状态：位置、朝向、速度、炮塔角、击退与履带里程。
 // 纯数值逻辑（只依赖 config / core），不引用 Three.js，也不碰 DOM。
 import { CFG } from "../../config.js";
-import { damp, rotateToward, wrapAngle } from "../../core/math.js";
+import { clamp, damp, rotateToward, wrapAngle } from "../../core/math.js";
 
 const P = CFG.player;
 
 export class Drive {
   constructor() {
     this.pos = { x: 0, z: 0 };
-    this.aim = { x: 0, z: 12 };
+    this.aim = { x: 0, y: P.aimPlaneY, z: 12 };
     this.reset();
   }
 
@@ -17,11 +17,13 @@ export class Drive {
     this.pos.z = 0;
     this.heading = 0;
     this.turretYaw = 0;
+    this.gunPitch = 0;
     this.speed = 0;
     this.dist = 0;
     this.kx = 0;
     this.kz = 0;
     this.aim.x = 0;
+    this.aim.y = P.aimPlaneY;
     this.aim.z = 12;
   }
 
@@ -69,14 +71,21 @@ export class Drive {
     return maxF;
   }
 
-  // 屏幕中心准星 → 地面点 → 炮塔转向
+  // 屏幕中心准星 → 3D 瞄准点 → 炮塔偏航 + 炮管俯仰
   aimTurret(dt, camera, ndcX, ndcY, stats) {
-    if (!camera.screenToPlane(ndcX, ndcY, P.aimPlaneY, this.aim)) return;
+    if (!camera.screenAim(ndcX, ndcY, this.aim)) return;
     const dx = this.aim.x - this.pos.x;
     const dz = this.aim.z - this.pos.z;
-    if (dx * dx + dz * dz > 1) {
+    const horiz = Math.hypot(dx, dz);
+    if (horiz > 1) {
       this.turretYaw = rotateToward(this.turretYaw, Math.atan2(dx, dz), P.turretRate * stats.traverseMul * dt);
     }
+    // 贴脸时 atan2 剧烈跳变，把俯仰拉回 0
+    let want = 0;
+    if (horiz >= 3) want = clamp(Math.atan2(this.aim.y - P.muzzleY, horiz), P.elevMin, P.elevMax);
+    const step = P.elevRate * dt;
+    const diff = want - this.gunPitch;
+    this.gunPitch += Math.abs(diff) <= step ? diff : Math.sign(diff) * step;
   }
 
   // 标题界面：不接受输入，只缓慢巡视
