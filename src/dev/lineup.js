@@ -1,10 +1,10 @@
 // 调试用陈列场景：地址带 ?lineup 时把全部模型排开，用于检查造型、配色与描边。
 import * as THREE from "three";
 import { CFG } from "../config.js";
-import { buildEnvironment } from "../render/environment.js";
+import { buildEnvironment } from "../render/env/index.js";
 import {
   buildTank, buildDrone, buildBuggy, buildKamikaze, buildMortar, buildBoss, buildPickup, attachPreview
-} from "../render/models.js";
+} from "../render/models/index.js";
 
 export function runLineup() {
   const canvas = document.getElementById("game");

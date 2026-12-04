@@ -136,3 +136,10 @@ npm run golden                # 重建 golden JSON（只在明确要改行为时
 - 语义保持不变：护盾完全抵挡时不发事件（不算受伤）；`hurtPlayer` 返回实际扣血；死亡表现顺序与之前逐行一致。
 - 新增 `tests/events.test.js` 6 例：负载透传、注册顺序、`off` 与退订函数、无监听器、监听器自退订、`count`。
 - 验证：`npm test` 106/106；`npm run smoke` 与基线逐字段一致；产物 620,398 B（+0.07%）；CDP 实机确认护盾抵挡后仍在 INTRO、破盾后 DEATH/横幅/慢动作、1.5 秒后进 GAMEOVER 且结算菜单可见。
+
+### P8a 记录
+
+- 目标：把 >220 行的一次性工厂文件按职责机械拆分，不改行为。
+- src/render/models.js（563 行）→ src/render/models/{index,shared,track,tank,drone,buggy,kamikaze,mortar,boss,pickup,pool}.js（index 统一再导出，外部 import 路径只改目录）。
+- src/render/environment.js（458 行）→ src/render/env/{index,lights,sky,land,props,geometry}.js（geometry 放纯几何构造，props 带 obstacles/destroyProp/resetProps）。
+- 验证：npm test 106/106；npm run smoke 与基线逐字段一致（draw calls 64、tris 66,340）；dist/game.js 620,601 B（+0.03%）；标题页截图与拆分前一致。

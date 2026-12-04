@@ -3,7 +3,7 @@
 import * as THREE from "three";
 import { CFG } from "../config.js";
 import { makePlayerStats } from "./upgrades.js";
-import { buildTank } from "../render/models.js";
+import { buildTank } from "../render/models/index.js";
 import { Drive } from "../sim/player/drive.js";
 import { Combat } from "../sim/player/combat.js";
 import { Weapons } from "../sim/player/weapons.js";

@@ -1,7 +1,7 @@
 // 敌人表现层：模型容器、旋翼/车轮实例池、Boss 冲撞预警线与每帧姿态同步。
 import * as THREE from "three";
 import { PALETTE, toonMat, toonVertexMat, setFlash } from "../../render/toon.js";
-import { rotorGeometry, rotorDiscGeometry, wheelGeometry, SpinPool, DRONE_ROTORS } from "../../render/models.js";
+import { rotorGeometry, rotorDiscGeometry, wheelGeometry, SpinPool, DRONE_ROTORS } from "../../render/models/index.js";
 
 const HP = Math.PI / 2;
 const MAX_UNITS = 28;

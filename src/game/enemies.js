@@ -9,7 +9,7 @@ import { separate } from "../sim/collision/separate.js";
 import { damage as damageEnemy, knockback as knockbackEnemy, blast as blastEnemies } from "../sim/combat/hit.js";
 import { killEnemy } from "../sim/combat/kill.js";
 import { EnemyView } from "./enemies/view.js";
-import { buildDrone, buildBuggy, buildKamikaze, buildMortar, buildBoss } from "../render/models.js";
+import { buildDrone, buildBuggy, buildKamikaze, buildMortar, buildBoss } from "../render/models/index.js";
 
 // 共享几何与材质的深拷贝（不经过 userData 的 JSON 序列化）
 function cloneNode(src) {

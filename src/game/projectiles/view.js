@@ -1,7 +1,7 @@
 // 弹道表现层：弹体 / 子弹 / 迫击炮 / 预警圈的实例池与每帧提交。
 import * as THREE from "three";
 import { PALETTE, buildColored, toonMeshOf, toonVertexMat, glowMat, P, cyl, sph } from "../../render/toon.js";
-import { SpinPool } from "../../render/models.js";
+import { SpinPool } from "../../render/models/index.js";
 
 const HP = Math.PI / 2;
 const MAX_SHELL = 16;

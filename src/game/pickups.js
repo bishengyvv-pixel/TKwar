@@ -1,6 +1,6 @@
 // 掉落：维修包。
 import { CFG } from "../config.js";
-import { buildPickup } from "../render/models.js";
+import { buildPickup } from "../render/models/index.js";
 
 const MAX = 8;
 

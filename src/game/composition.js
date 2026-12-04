@@ -1,7 +1,7 @@
 // 组合根：创建渲染、场景、各子系统，并把窗口事件接上。
 // 只做装配与接线，不含玩法规则——规则在 sim/，状态切换在 state-machine.js。
 import * as THREE from "three";
-import { buildEnvironment } from "../render/environment.js";
+import { buildEnvironment } from "../render/env/index.js";
 import { ChaseCamera } from "../render/camera.js";
 import { Vfx } from "../render/vfx.js";
 import { Input } from "../core/input.js";
