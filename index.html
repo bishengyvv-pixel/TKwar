@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>沙海炮火</title>
+<style>
+  :root {
+    --ink: #1a1430;
+    --cream: #fff1d6;
+    --yellow: #ffd23f;
+    --orange: #ff9f1c;
+    --red: #e63946;
+    --cyan: #9be8f5;
+    --green: #7dff9a;
+    --font: "Trebuchet MS", "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", sans-serif;
+  }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #1b1530; }
+  body { font-family: var(--font); color: var(--ink); user-select: none; -webkit-user-select: none; }
+  #game { display: block; width: 100%; height: 100%; }
+  body.playing #game { cursor: none; }
+  .hidden { display: none !important; }
+
+  /* 飘字 */
+  #floaters { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 5; }
+  .floater {
+    position: absolute; left: 0; top: 0; white-space: nowrap;
+    font: 900 24px/1 var(--font);
+    color: #fff7b0; -webkit-text-stroke: 6px var(--ink); paint-order: stroke fill;
+    will-change: transform, opacity;
+  }
+  .floater.big { color: var(--orange); font-size: 34px; }
+  .floater.heal { color: var(--green); }
+  .floater.score { color: var(--yellow); font-size: 20px; }
+  .floater.info { color: var(--cyan); font-size: 20px; }
+  .floater.hurt { color: #ff5a5a; }
+
+  /* ---------- HUD ---------- */
+  #hud { position: fixed; inset: 0; pointer-events: none; z-index: 10; --s: 1; }
+  @media (max-width: 1180px) { #hud { --s: 0.82; } }
+  @media (max-width: 940px) { #hud { --s: 0.66; } }
+  @media (max-width: 720px) { #hud { --s: 0.52; } }
+  @media (max-height: 620px) { #hud { --s: 0.66; } }
+  #vignette {
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse at 50% 55%, rgba(26,20,48,0) 55%, rgba(26,20,48,0.42) 100%);
+  }
+  #danger {
+    position: absolute; inset: 0; opacity: 0;
+    background: radial-gradient(ellipse at 50% 50%, rgba(230,57,70,0) 45%, rgba(230,57,70,0.85) 100%);
+  }
+  #hurt-dir { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
+  .hurt-arc {
+    position: absolute; left: -130px; top: -130px; width: 260px; height: 260px; box-sizing: border-box;
+    border-radius: 50%; border: 16px solid transparent; border-top-color: var(--red); opacity: 0;
+  }
+
+  .panel {
+    background: var(--cream); color: var(--ink); border: 4px solid var(--ink); border-radius: 10px;
+    box-shadow: 5px 5px 0 var(--ink); transform: skewX(-8deg);
+  }
+  .tag { font: 900 15px/1 var(--font); letter-spacing: 2px; }
+  .num { font: 900 20px/1 var(--font); }
+  .num.small { font-size: 14px; }
+  .bar {
+    position: relative; height: 20px; margin-top: 6px; background: #3a2a5c;
+    border: 4px solid var(--ink); border-radius: 6px; overflow: hidden;
+  }
+  .bar.thin { height: 10px; margin-top: 4px; border-width: 3px; }
+  .bar::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background-image: repeating-linear-gradient(90deg, transparent 0, transparent calc(10% - 2px), rgba(26,20,48,0.55) calc(10% - 2px), rgba(26,20,48,0.55) 10%);
+  }
+  .bar.thin::after { display: none; }
+  .bar-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; background: var(--green); transition: width 0.12s linear; }
+  .bar-ghost { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; background: #ffffff; }
+
+  .hud-tl { position: absolute; left: 22px; top: 18px; transform: scale(var(--s)); transform-origin: top left; }
+  .armor { width: 300px; padding: 8px 14px 12px; }
+  .armor .row { display: flex; justify-content: space-between; align-items: baseline; }
+  .armor.mid .bar-fill { background: var(--yellow); }
+  .armor.low .bar-fill { background: var(--red); }
+  .shield { display: flex; align-items: center; gap: 10px; width: 240px; margin-top: 12px; padding: 6px 12px 8px; }
+  .shield .bar { flex: 1; }
+  .shield .bar-fill { background: var(--cyan); }
+  .shield.ready .bar-fill { background: #4fd8ff; }
+
+  .hud-tc {
+    position: absolute; left: 50%; top: 16px; transform: translateX(-50%) scale(var(--s)); transform-origin: top center;
+    display: flex; flex-direction: column; align-items: center;
+  }
+  .wavebox { display: flex; gap: 14px; align-items: baseline; padding: 8px 18px; }
+  .wave { font: 900 26px/1 var(--font); }
+  .remain { font: 700 15px/1 var(--font); }
+  .bossbox { width: min(46vw, 560px); margin-top: 14px; text-align: center; }
+  .boss-name {
+    margin-bottom: 4px; font: 900 20px/1 var(--font); color: var(--cream);
+    text-shadow: 2px 2px 0 var(--ink), -2px 2px 0 var(--ink), 2px -2px 0 var(--ink), -2px -2px 0 var(--ink);
+  }
+  .bossbar { height: 22px; margin-top: 0; }
+  .bossbar .bar-fill { background: var(--red); }
+
+  .hud-tr {
+    position: absolute; right: 22px; top: 18px; display: flex; flex-direction: column; align-items: flex-end;
+    transform: scale(var(--s)); transform-origin: top right;
+  }
+  .scorebox { min-width: 190px; padding: 8px 16px 10px; text-align: right; }
+  .score { font: 900 38px/1.05 var(--font); }
+  .combo { width: 150px; margin-top: 10px; padding: 6px 12px 10px; opacity: 0.45; }
+  .combo.on { opacity: 1; }
+  .combo-x { font: 900 22px/1 var(--font); }
+  .combo .bar-fill { background: var(--orange); transition: none; }
+  .combo.pop { animation: pop 0.25s ease-out; }
+  .hi {
+    margin-top: 10px; font: 900 15px/1 var(--font); color: var(--cream);
+    text-shadow: 2px 2px 0 var(--ink), -2px 2px 0 var(--ink), 2px -2px 0 var(--ink), -2px -2px 0 var(--ink);
+  }
+  @keyframes pop {
+    0% { transform: skewX(-8deg) scale(1.25); }
+    100% { transform: skewX(-8deg) scale(1); }
+  }
+
+  .hud-bc {
+    position: absolute; left: 50%; bottom: 24px;
+    transform: translateX(-50%) scale(var(--s)); transform-origin: bottom center;
+  }
+  .reload { position: relative; width: 92px; height: 92px; }
+  .reload-bg { fill: rgba(26,20,48,0.6); stroke: var(--ink); stroke-width: 12; }
+  .reload-arc { fill: none; stroke: var(--orange); stroke-width: 8; }
+  .reload.ready .reload-arc { stroke: var(--yellow); }
+  .reload-label {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    font: 900 18px/1 var(--font); color: var(--cream);
+  }
+
+  .hud-bl { position: absolute; left: 22px; bottom: 22px; transform: scale(var(--s)); transform-origin: bottom left; }
+  #radar { display: block; width: 168px; height: 168px; }
+
+  .banner {
+    position: absolute; left: 50%; top: 26%; opacity: 0; text-align: center; white-space: nowrap;
+    transform: translate(-50%, -50%) skewX(-10deg) scale(0.6);
+  }
+  .banner.show { animation: banner-in 2.4s ease-out forwards; }
+  @keyframes banner-in {
+    0% { opacity: 0; transform: translate(-50%, -50%) skewX(-10deg) scale(1.6); }
+    12% { opacity: 1; transform: translate(-50%, -50%) skewX(-10deg) scale(1); }
+    80% { opacity: 1; transform: translate(-50%, -50%) skewX(-10deg) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -50%) skewX(-10deg) scale(0.92); }
+  }
+  .banner-main {
+    font: 900 clamp(40px, 6vw, 72px)/1 var(--font); letter-spacing: 4px; color: var(--yellow);
+    -webkit-text-stroke: 10px var(--ink); paint-order: stroke fill;
+  }
+  .banner-sub {
+    display: inline-block; margin-top: 12px; padding: 6px 18px; font: 900 20px/1.2 var(--font);
+    color: var(--ink); background: var(--cream); border: 4px solid var(--ink); border-radius: 10px;
+    box-shadow: 5px 5px 0 var(--ink);
+  }
+  .banner-sub:empty { display: none; }
+  .banner.boss .banner-main, .banner.dead .banner-main { color: var(--red); }
+  .banner.clear .banner-main { color: var(--green); }
+
+  .toast {
+    position: absolute; left: 50%; bottom: 136px; opacity: 0; transition: opacity 0.2s;
+    transform: translateX(-50%) skewX(-8deg) scale(var(--s)); transform-origin: bottom center;
+    padding: 8px 18px; font: 900 18px/1 var(--font);
+    color: var(--ink); background: var(--cream); border: 4px solid var(--ink); border-radius: 10px;
+    box-shadow: 5px 5px 0 var(--ink);
+  }
+  .toast.show { opacity: 1; }
+
+  #crosshair { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
+  #crosshair::before {
+    content: ""; position: absolute; left: -13px; top: -13px; width: 20px; height: 20px;
+    border: 3px solid var(--cream); border-radius: 50%;
+    box-shadow: 0 0 0 2px var(--ink), inset 0 0 0 2px var(--ink);
+  }
+  #crosshair b { position: absolute; box-sizing: border-box; background: var(--cream); border: 2px solid var(--ink); }
+  #crosshair .t { left: -3px; top: -27px; width: 6px; height: 11px; }
+  #crosshair .b { left: -3px; top: 16px; width: 6px; height: 11px; }
+  #crosshair .l { left: -27px; top: -3px; width: 11px; height: 6px; }
+  #crosshair .r { left: 16px; top: -3px; width: 11px; height: 6px; }
+  #crosshair .dot { left: -4px; top: -4px; width: 8px; height: 8px; border-radius: 50%; background: var(--orange); }
+  #crosshair.ready .dot { background: var(--red); }
+  #crosshair.ready::before { border-color: var(--yellow); }
+
+  /* ---------- 菜单 ---------- */
+  .menu { position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; }
+  .btn {
+    display: inline-block; padding: 14px 34px; margin: 8px 10px 8px 0; font: 900 24px/1 var(--font);
+    color: var(--ink); background: var(--cream); border: 5px solid var(--ink); border-radius: 14px;
+    box-shadow: 7px 7px 0 var(--ink); cursor: pointer; transform: skewX(-6deg);
+    transition: transform 0.08s, box-shadow 0.08s, background 0.08s;
+  }
+  .btn:hover { background: var(--yellow); transform: skewX(-6deg) translate(-2px, -2px); box-shadow: 9px 9px 0 var(--ink); }
+  .btn:active { transform: skewX(-6deg) translate(4px, 4px); box-shadow: 3px 3px 0 var(--ink); }
+  .btn.primary { padding: 18px 46px; font-size: 30px; color: var(--cream); background: var(--red); }
+  .btn.primary:hover { background: #ff5a5a; }
+  kbd {
+    display: inline-block; min-width: 18px; padding: 2px 9px; margin: 0 3px; text-align: center;
+    font: 900 15px/1.4 var(--font); color: var(--ink); background: var(--cream);
+    border: 3px solid var(--ink); border-radius: 7px; box-shadow: 3px 3px 0 var(--ink);
+  }
+
+  #menu-title {
+    justify-content: flex-start;
+    background: linear-gradient(100deg, rgba(26,20,48,0.9) 0%, rgba(26,20,48,0.6) 40%, rgba(26,20,48,0) 72%);
+  }
+  .title-wrap { margin-left: 7vw; max-width: 640px; }
+  .title-kicker { margin-bottom: 12px; font: 900 20px/1 var(--font); letter-spacing: 6px; color: var(--cream); }
+  .game-name {
+    margin: 0; font: 900 clamp(60px, 9vw, 124px)/0.98 var(--font); letter-spacing: 6px; color: var(--yellow);
+    -webkit-text-stroke: 14px var(--ink); paint-order: stroke fill;
+    transform: skewX(-8deg) rotate(-2deg); filter: drop-shadow(8px 8px 0 var(--red));
+  }
+  .title-hi { margin: 20px 0 22px; font: 900 22px/1.3 var(--font); color: var(--cyan); }
+  .controls { margin-top: 26px; font: 700 17px/2.1 var(--font); color: var(--cream); }
+
+  #menu-pause { background: rgba(26,20,48,0.72); }
+  .pause-card { text-align: center; }
+  .pause-title {
+    margin: 0 0 26px; font: 900 60px/1 var(--font); color: var(--yellow);
+    -webkit-text-stroke: 10px var(--ink); paint-order: stroke fill; transform: skewX(-8deg);
+  }
+  .pause-card .btn { display: block; width: 260px; margin: 14px auto; }
+
+  #menu-upgrade { flex-direction: column; background: rgba(26,20,48,0.74); }
+  .up-title {
+    margin: 0 0 28px; font: 900 clamp(32px, 4.4vw, 50px)/1 var(--font); color: var(--yellow);
+    -webkit-text-stroke: 8px var(--ink); paint-order: stroke fill; transform: skewX(-8deg);
+  }
+  .cards { display: flex; flex-wrap: wrap; justify-content: center; gap: 26px; padding: 16px 24px 0; }
+  .card {
+    position: relative; width: 230px; padding: 28px 20px 22px; text-align: center; font-family: var(--font);
+    color: var(--ink); background: var(--cream); border: 6px solid var(--ink); border-radius: 18px;
+    box-shadow: 10px 10px 0 var(--ink); cursor: pointer;
+    transition: transform 0.1s, box-shadow 0.1s, background 0.1s;
+  }
+  .card:hover { background: #fff8e8; transform: translateY(-10px) rotate(-1.5deg); box-shadow: 14px 16px 0 var(--ink); }
+  .card-key {
+    position: absolute; left: -14px; top: -16px; width: 40px; height: 40px; font: 900 22px/30px var(--font);
+    color: var(--cream); background: var(--red); border: 5px solid var(--ink); border-radius: 50%;
+  }
+  .card-icon {
+    width: 84px; height: 84px; margin: 0 auto 14px; font: 900 46px/74px var(--font); color: var(--ink);
+    background: var(--yellow); border: 5px solid var(--ink); border-radius: 50%;
+    box-shadow: 4px 4px 0 var(--ink); transform: rotate(-6deg);
+  }
+  .card-name { font: 900 28px/1.1 var(--font); }
+  .card-level {
+    display: inline-block; margin: 10px 0 12px; padding: 4px 12px; font: 900 15px/1 var(--font);
+    color: var(--cream); background: var(--ink); border-radius: 8px;
+  }
+  .card-desc { min-height: 52px; font: 700 17px/1.5 var(--font); }
+  .up-hint { margin-top: 26px; font: 700 16px/1 var(--font); color: var(--cream); }
+
+  #menu-over { background: rgba(26,20,48,0.78); }
+  .over-card {
+    min-width: 460px; max-width: 92vw; padding: 30px 40px 34px; text-align: center;
+    background: var(--cream); color: var(--ink); border: 6px solid var(--ink); border-radius: 20px;
+    box-shadow: 12px 12px 0 var(--ink);
+  }
+  .over-title {
+    margin: 0 0 8px; font: 900 44px/1.1 var(--font); color: var(--red);
+    -webkit-text-stroke: 8px var(--ink); paint-order: stroke fill;
+  }
+  #over-record {
+    display: inline-block; margin: 8px 0 6px; padding: 6px 16px; font: 900 20px/1 var(--font);
+    color: var(--ink); background: var(--yellow); border: 4px solid var(--ink); border-radius: 10px;
+    transform: rotate(-3deg);
+  }
+  .over-score { margin: 8px 0 6px; font: 900 68px/1 var(--font); }
+  .over-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 16px; margin: 18px 0 26px; }
+  @media (max-width: 760px) { .over-grid { grid-template-columns: repeat(2, 1fr); } }
+  .over-grid div { padding: 10px 8px; background: #ffe9bd; border: 4px solid var(--ink); border-radius: 12px; }
+  .over-grid b { display: block; font: 900 26px/1.15 var(--font); }
+  .over-grid span { font: 700 14px/1.4 var(--font); opacity: 0.75; }
+  .over-card .btn { margin: 6px 8px; }
+
+  /* ---------- 错误提示 ---------- */
+  #fatal {
+    position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center;
+    background: rgba(27, 21, 48, 0.86);
+  }
+  .fatal-card {
+    max-width: 520px; margin: 24px; padding: 28px 32px; text-align: center;
+    background: var(--cream); color: var(--ink); border: 5px solid var(--ink); border-radius: 18px;
+    box-shadow: 10px 10px 0 var(--ink);
+  }
+  .fatal-card h1 { margin: 0 0 12px; font-size: 30px; }
+  .fatal-card p { margin: 0 0 22px; font-size: 17px; line-height: 1.6; }
+  .fatal-card button {
+    padding: 10px 26px; font: 900 18px var(--font); color: var(--cream); background: var(--red);
+    border: 4px solid var(--ink); border-radius: 12px; cursor: pointer;
+  }
+  .fatal-card button:hover { background: #ff5a5a; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="floaters"></div>
+
+<div id="hud" class="hidden">
+  <div id="vignette"></div>
+  <div id="danger"></div>
+  <div id="hurt-dir"></div>
+  <div class="hud-tl">
+    <div id="armor" class="panel armor">
+      <div class="row"><span class="tag">装甲</span><span id="hp-num" class="num">100 / 100</span></div>
+      <div class="bar"><div id="hp-ghost" class="bar-ghost"></div><div id="hp-fill" class="bar-fill"></div></div>
+    </div>
+    <div id="shield" class="panel shield hidden">
+      <span class="tag">护盾</span>
+      <div class="bar thin"><div id="shield-fill" class="bar-fill"></div></div>
+      <span id="shield-text" class="num small">就绪</span>
+    </div>
+  </div>
+  <div class="hud-tc">
+    <div class="panel wavebox"><span id="wave-text" class="wave">第 1 波</span><span id="remain-text" class="remain">剩余敌人 0</span></div>
+    <div id="boss" class="bossbox hidden">
+      <div id="boss-name" class="boss-name">重装堡垒</div>
+      <div class="bar bossbar"><div id="boss-fill" class="bar-fill"></div></div>
+    </div>
+  </div>
+  <div class="hud-tr">
+    <div class="panel scorebox"><div class="tag">得分</div><div id="score-text" class="score">0</div></div>
+    <div id="combo" class="panel combo">
+      <span id="combo-text" class="combo-x">×1.00</span>
+      <div class="bar thin"><div id="combo-fill" class="bar-fill"></div></div>
+    </div>
+    <div id="hi-text" class="hi">最高 0</div>
+  </div>
+  <div class="hud-bc">
+    <div id="reload" class="reload ready">
+      <svg viewBox="0 0 100 100" width="92" height="92" aria-hidden="true">
+        <circle class="reload-bg" cx="50" cy="50" r="40"></circle>
+        <circle id="reload-arc" class="reload-arc" cx="50" cy="50" r="40" transform="rotate(-90 50 50)"></circle>
+      </svg>
+      <div class="reload-label">主炮</div>
+    </div>
+  </div>
+  <div class="hud-bl"><canvas id="radar" width="168" height="168"></canvas></div>
+  <div id="banner" class="banner"><div id="banner-main" class="banner-main"></div><div id="banner-sub" class="banner-sub"></div></div>
+  <div id="toast" class="toast"></div>
+  <div id="crosshair"><b class="t"></b><b class="b"></b><b class="l"></b><b class="r"></b><b class="dot"></b></div>
+</div>
+
+<div id="menu-title" class="menu hidden">
+  <div class="title-wrap">
+    <div class="title-kicker">第三人称载具射击</div>
+    <h1 class="game-name">沙海炮火</h1>
+    <div id="title-hi" class="title-hi"></div>
+    <button id="btn-start" class="btn primary" type="button">开始战斗</button>
+    <div class="controls">
+      <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 驾驶 · <kbd>鼠标</kbd> 转动视角</div>
+      <div><kbd>左键</kbd> 主炮 · <kbd>右键</kbd> 或 <kbd>空格</kbd> 机枪</div>
+      <div><kbd>Esc</kbd> 或 <kbd>P</kbd> 暂停 · <kbd>M</kbd> 静音 · <kbd>F</kbd> 全屏</div>
+    </div>
+  </div>
+</div>
+
+<div id="menu-pause" class="menu hidden">
+  <div class="pause-card">
+    <div class="pause-title">暂停</div>
+    <button id="btn-resume" class="btn primary" type="button">继续</button>
+    <button id="btn-restart" class="btn" type="button">重新开始</button>
+    <button id="btn-quit" class="btn" type="button">返回标题</button>
+  </div>
+</div>
+
+<div id="menu-upgrade" class="menu hidden">
+  <div class="up-title">选择一项升级</div>
+  <div id="cards" class="cards"></div>
+  <div class="up-hint">点击卡片，或按 1 / 2 / 3</div>
+</div>
+
+<div id="menu-over" class="menu hidden">
+  <div class="over-card">
+    <div class="over-title">装甲被击穿</div>
+    <div id="over-record" class="hidden">新纪录！</div>
+    <div id="over-score" class="over-score">0</div>
+    <div class="over-grid">
+      <div><b id="over-wave">第 1 波</b><span>到达波次</span></div>
+      <div><b id="over-kills">0</b><span>击毁数</span></div>
+      <div><b id="over-acc">0%</b><span>主炮命中率</span></div>
+      <div><b id="over-time">0:00</b><span>存活时间</span></div>
+      <div><b id="over-combo">0</b><span>最高连击</span></div>
+      <div><b id="over-best">0</b><span>历史最高</span></div>
+    </div>
+    <button id="btn-again" class="btn primary" type="button">再来一局</button>
+    <button id="btn-title" class="btn" type="button">返回标题</button>
+  </div>
+</div>
+
+<div id="fatal" class="hidden" role="alert">
+  <div class="fatal-card">
+    <h1>无法启动游戏</h1>
+    <p id="fatal-msg"></p>
+    <button id="fatal-btn" type="button">重新加载</button>
+  </div>
+</div>
+<script src="game.js"></script>
+</body>
+</html>

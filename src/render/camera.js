@@ -1,0 +1,122 @@
+// 第三人称相机：机位平滑跟随车体，朝向与俯仰由鼠标控制，trauma 震屏，屏幕射线与平面求交。
+import * as THREE from "three";
+import { CFG } from "../config.js";
+import { clamp, dampAngle, wrapAngle } from "../core/math.js";
+
+export class ChaseCamera {
+  constructor(aspect) {
+    this.camera = new THREE.PerspectiveCamera(CFG.camera.fov, aspect, 0.5, 900);
+    this.yaw = 0;
+    this.pitch = Math.atan2(CFG.camera.up, CFG.camera.back);
+    this.mouseLook = true;
+    this.trauma = 0;
+    this.center = { x: 0, z: 0 };
+    this.pos = new THREE.Vector3();
+    this.look = new THREE.Vector3();
+    this._tp = new THREE.Vector3();
+    this._tl = new THREE.Vector3();
+    this._ray = new THREE.Raycaster();
+    this._ndc = new THREE.Vector2();
+  }
+
+  // 以平滑后的车体位置为圆心，按当前朝向与俯仰算出机位与注视点
+  _targets() {
+    const C = CFG.camera;
+    const fx = Math.sin(this.yaw);
+    const fz = Math.cos(this.yaw);
+    const dist = Math.hypot(C.back, C.up);
+    const el = clamp(this.pitch, C.pitchMin, C.pitchMax);
+    const back = dist * Math.cos(el);
+    this._tp.set(this.center.x - fx * back, dist * Math.sin(el), this.center.z - fz * back);
+    this._tl.set(this.center.x + fx * C.lookAhead, C.lookY, this.center.z + fz * C.lookAhead);
+  }
+
+  snap(player) {
+    this.yaw = player.heading;
+    this.pitch = Math.atan2(CFG.camera.up, CFG.camera.back);
+    this.center.x = player.pos.x;
+    this.center.z = player.pos.z;
+    this._targets();
+    this.pos.copy(this._tp);
+    this.look.copy(this._tl);
+    this.trauma = 0;
+    this._apply();
+  }
+
+  // 鼠标控制视角：dx 向右为正、dy 向下为正（像素）
+  // （方法名不能叫 look：实例上已有同名的注视点向量）
+  applyLook(dx, dy) {
+    if (dx === 0 && dy === 0) return;
+    const C = CFG.camera;
+    this.yaw = wrapAngle(this.yaw - dx * C.mouseSens);
+    this.pitch = clamp(this.pitch + dy * C.mouseSens * 0.6, C.pitchMin, C.pitchMax);
+  }
+
+  update(dt, player) {
+    const C = CFG.camera;
+    if (!this.mouseLook) this.yaw = dampAngle(this.yaw, player.heading, C.yawLambda, dt);
+    const k = 1 - Math.exp(-C.posLambda * dt);
+    this.center.x += (player.pos.x - this.center.x) * k;
+    this.center.z += (player.pos.z - this.center.z) * k;
+    this._targets();
+    this.pos.copy(this._tp);
+    this.look.copy(this._tl);
+    if (this.trauma > 0) this.trauma = Math.max(0, this.trauma - C.traumaDecay * dt);
+    this._apply();
+  }
+
+  // 标题界面：镜头绕坦克缓慢环绕
+  orbit(dt, player) {
+    this.orbitAngle = (this.orbitAngle || 0.7) + dt * 0.2;
+    const a = this.orbitAngle;
+    this.center.x = player.pos.x;
+    this.center.z = player.pos.z;
+    this.pos.set(player.pos.x + Math.sin(a) * 16, 7, player.pos.z + Math.cos(a) * 16);
+    this.look.set(player.pos.x, 1.6, player.pos.z);
+    this.trauma = 0;
+    this._apply();
+  }
+
+  _apply() {
+    const cam = this.camera;
+    cam.position.copy(this.pos);
+    cam.lookAt(this.look);
+    if (this.trauma > 0) {
+      const s = this.trauma * this.trauma * CFG.camera.shakeMax;
+      cam.position.x += (Math.random() * 2 - 1) * s;
+      cam.position.y += (Math.random() * 2 - 1) * s * 0.6;
+      cam.position.z += (Math.random() * 2 - 1) * s;
+      cam.rotateZ((Math.random() * 2 - 1) * s * 0.03);
+    }
+    cam.updateMatrixWorld();
+  }
+
+  addTrauma(n) {
+    this.trauma = Math.min(1, this.trauma + n);
+  }
+
+  // 屏幕 NDC 射线与水平面 y=planeY 的交点，写入 out.x / out.z；无交点返回 null
+  screenToPlane(ndcX, ndcY, planeY, out) {
+    this._ndc.set(ndcX, ndcY);
+    this._ray.setFromCamera(this._ndc, this.camera);
+    const o = this._ray.ray.origin;
+    const d = this._ray.ray.direction;
+    const t = (planeY - o.y) / d.y;
+    if (!(t > 0) || t > 120) {
+      // 光标在地平线以上或交点太远：沿水平方向取远处一点，炮塔仍然跟手
+      const h = Math.hypot(d.x, d.z);
+      if (h < 1e-5) return null;
+      out.x = o.x + (d.x / h) * 70;
+      out.z = o.z + (d.z / h) * 70;
+      return out;
+    }
+    out.x = o.x + d.x * t;
+    out.z = o.z + d.z * t;
+    return out;
+  }
+
+  resize(aspect) {
+    this.camera.aspect = aspect;
+    this.camera.updateProjectionMatrix();
+  }
+}
