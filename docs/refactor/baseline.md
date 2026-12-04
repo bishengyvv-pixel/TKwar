@@ -63,7 +63,8 @@ npm run golden                # 重建 golden JSON（只在明确要改行为时
 
 | P4 | 敌人三层拆分：`sim/ai/`（AI）、`sim/collision` + `sim/combat`（接触/分离/伤害/死亡）、`game/enemies/view.js`（表现）；`enemies.js` 711 → 204 行 | test 90/90；smoke 快照逐字段一致（draw calls 64、tris 66,340）；产物 619,269 B（+0.15%）；CDP 实机验证自爆车/连锁/Boss 招式 | `37f6510` |
 | P5 | 弹道拆分：规则进 `sim/projectiles/{shell,bullet,mortar,barrel}.js`（注入 raycast / 伤害端口），实例池与每帧提交进 `game/projectiles/view.js`；`projectiles.js` 只留开火入口与编排 | test 100/100；smoke 快照逐字段一致（draw calls 64、tris 66,340）；产物 620,171 B（+0.15%）；CDP 实机验证主炮命中/油桶连锁/迫击炮落点/敌方子弹 | `d0ded85` |
-| P6 | 组合根拆分：`game/game.js` 只留装配、主循环与一行委托；`composition.js`（造子系统 + 窗口事件）、`state-machine.js`（五状态）、`wave-phase.js`（四阶段）、`input-actions.js`（键位）、`player-damage.js`（受伤表现）、`debug.js`（快照与钩子）、`ui/fatal.js`、`core/seed.js`；`main.js` 只剩 `boot()` | test 100/100；smoke 快照一致（draw calls 64、tris 66,340）；产物 619,968 B（−0.03%）；CDP 走查 标题→战斗→暂停→恢复→清场→升级→死亡→结算→重开 | 见本次提交 |
+| P6 | 组合根拆分：`game/game.js` 只留装配、主循环与一行委托；`composition.js`（造子系统 + 窗口事件）、`state-machine.js`（五状态）、`wave-phase.js`（四阶段）、`input-actions.js`（键位）、`player-damage.js`（受伤表现）、`debug.js`（快照与钩子）、`ui/fatal.js`、`core/seed.js`；`main.js` 只剩 `boot()` | test 100/100；smoke 快照一致（draw calls 64、tris 66,340）；产物 619,968 B（−0.03%）；CDP 走查 标题→战斗→暂停→恢复→清场→升级→死亡→结算→重开 | `2d3671f` |
+| P7 | 最小事件总线 `core/events.js`（on/off/emit/count，快照式派发，允许监听器退订）；`player:died` 改为广播，表现与状态在 `Game` 订阅处接；6 个单测覆盖顺序、退订、无监听、自退订 | test 106/106；smoke 快照一致（draw calls 64、tris 66,340）；产物 620,398 B（+0.07%）；CDP 验证护盾抵挡不触发死亡、破盾后 DEATH→GAMEOVER | 见本次提交 |
 ### P1 记录
 
 - 波次三件事被拆开：**规格**（`waveSpec`，纯函数）、**出生点**（`spawnPoint`，纯函数）、**节奏**（`SpawnScheduler`，只认注入的 `pickPoint` / `spawn` 回调）。`Director` 退化成把三者接到 `game` 上的薄壳。
@@ -127,3 +128,11 @@ npm run golden                # 重建 golden JSON（只在明确要改行为时
 - 公开 API 全部保留（`game.startGame / pause / resume / toTitle / chooseUpgrade / hurtPlayer / state_ / debug*`），菜单、敌人、弹道的调用点零改动。
 - 验证：`npm test` 100/100；`npm run smoke` 与基线逐字段一致（draw calls 64、tris 66,340）；产物 619,968 B。
 - CDP 状态走查：TITLE（标题菜单可见、HUD 隐藏）→ PLAYING（第 1 波 INTRO、body.playing）→ PAUSED（暂停菜单）→ PLAYING → CLEAR（timeScale 0.35）→ UPGRADE（3 张卡）→ 选卡后第 2 波 INTRO、`levels={engine:1}` → 死亡（DEATH、timeScale 0.3）→ GAMEOVER（结算菜单、最高分 250 落盘）→ 重开（第 1 波、100 血），零报错。
+
+### P7 记录
+
+- 新增 `core/events.js`：`createBus()` → `{ on, off, emit, count }`。`emit` 只在有监听器时分配一次快照（事件都是离散的：击杀、受伤、死亡、清场、拾取），每帧热路径仍直接调用。
+- 第一个真实迁移点：`player:died`。受伤结算 `game/player-damage.js` 与调试接口 `game/debug.js` 只调用 `game.bus.emit("player:died")`；`Game` 在构造时订阅并调 `onPlayerDeath()`（爆炸、震屏、横幅、切 DEATH 阶段、timeScale 0.3 原地不动）。
+- 语义保持不变：护盾完全抵挡时不发事件（不算受伤）；`hurtPlayer` 返回实际扣血；死亡表现顺序与之前逐行一致。
+- 新增 `tests/events.test.js` 6 例：负载透传、注册顺序、`off` 与退订函数、无监听器、监听器自退订、`count`。
+- 验证：`npm test` 106/106；`npm run smoke` 与基线逐字段一致；产物 620,398 B（+0.07%）；CDP 实机确认护盾抵挡后仍在 INTRO、破盾后 DEATH/横幅/慢动作、1.5 秒后进 GAMEOVER 且结算菜单可见。

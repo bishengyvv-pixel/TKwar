@@ -14,6 +14,8 @@ export class Game {
     this.canvas = canvas;
     createParts(this, canvas);
     bindWindowEvents(this, canvas);
+    // 玩家阵亡是一次性事件：受伤处只广播，表现与状态在这里接
+    this.bus.on("player:died", () => this.onPlayerDeath());
     this.toTitle();
     this._frame = (now) => this.frame(now);
     requestAnimationFrame(this._frame);

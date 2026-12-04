@@ -7,6 +7,7 @@ import { Vfx } from "../render/vfx.js";
 import { Input } from "../core/input.js";
 import { AudioSys } from "../core/audio.js";
 import { makeRng } from "../core/rng.js";
+import { createBus } from "../core/events.js";
 import { readSeed } from "../core/seed.js";
 import { World } from "./world.js";
 import { Player } from "./player.js";
@@ -49,6 +50,7 @@ export function createParts(game, canvas) {
   game.hud = new Hud(game);
   game.menus = new Menus(game);
 
+  game.bus = createBus();
   game.state = "TITLE";
   game.phase = null;
   game.wave = 0;

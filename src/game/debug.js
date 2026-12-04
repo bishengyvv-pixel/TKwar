@@ -60,7 +60,7 @@ export function debugSetHp(game, n) {
   const p = game.player;
   p.hp = Math.max(0, Math.min(p.stats.maxHp, n));
   p.alive = p.hp > 0;
-  if (!p.alive) game.onPlayerDeath();
+  if (!p.alive) game.bus.emit("player:died");
 }
 
 export function installDebug(game) {

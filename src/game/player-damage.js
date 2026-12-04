@@ -13,7 +13,7 @@ export function hurtPlayer(game, amount, sx, sz) {
     game.vfx.floatText({ x: p.pos.x, y: 1, z: p.pos.z }, "-" + Math.round(dealt), "hurt");
     game.hud.hurtFrom(sx, sz);
     game.sfx("hurt");
-    if (!p.alive) onPlayerDeath(game);
+    if (!p.alive) game.bus.emit("player:died");
   } else if (p.absorbed) {
     game.vfx.shieldPop(p.pos);
     game.sfx("shield");
