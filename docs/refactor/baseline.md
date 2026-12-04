@@ -59,8 +59,9 @@ npm run golden                # 重建 golden JSON（只在明确要改行为时
 | P1 | 抽出 `src/sim/`：`waves/{wave-plan,spawn-point,scheduler,director}`、`score`、`combat/damage`；删除 `game/{director,score,damage}.js` | test 40/40；smoke 快照一致（draw calls 64）；产物 614,133 B（+0.06%） | `1f068cc` |
 | P2 | HUD 拆成 `ui/hud/{model,radar,dom,format,index}` + 10 个 widget；删除 `ui/hud.js` | test 54/54；smoke 快照一致；产物 616,490 B（+0.45%）；游戏内截图逐项核对 | `d5e3a1f` |
 | P3 | 玩家拆成 `sim/player/{drive,combat,weapons}` + `game/player/{controller,view}`，`player.js` 只留组装与调用顺序 | test 66/66；smoke 快照一致；产物 618,353 B（+0.30%）；实机截图核对车体/炮塔/履带 | `7084343` |
-| P4a | 敌人 AI 拆到 `sim/ai/`（movement + 4 个兵种 + Boss 阶段），`enemies.js` 711 → 438 行 | test 75/75；smoke 快照一致；产物 618,585 B（+0.04%）；Boss 实机跑完 volley→pause1→warn→charge→pause2→rain | 见本次提交 |
+| P4a | 敌人 AI 拆到 `sim/ai/`（movement + 4 个兵种 + Boss 阶段），`enemies.js` 711 → 438 行 | test 75/75；smoke 快照一致；产物 618,585 B（+0.04%）；Boss 实机跑完 volley→pause1→warn→charge→pause2→rain | `3ffe001` |
 
+| P4 | 敌人三层拆分：`sim/ai/`（AI）、`sim/collision` + `sim/combat`（接触/分离/伤害/死亡）、`game/enemies/view.js`（表现）；`enemies.js` 711 → 204 行 | test 90/90；smoke 快照逐字段一致（draw calls 64、tris 66,340）；产物 619,269 B（+0.15%）；CDP 实机验证自爆车/连锁/Boss 招式 | 见本次提交 |
 ### P1 记录
 
 - 波次三件事被拆开：**规格**（`waveSpec`，纯函数）、**出生点**（`spawnPoint`，纯函数）、**节奏**（`SpawnScheduler`，只认注入的 `pickPoint` / `spawn` 回调）。`Director` 退化成把三者接到 `game` 上的薄壳。
@@ -94,3 +95,15 @@ npm run golden                # 重建 golden JSON（只在明确要改行为时
 - 发现（原实现即如此，本次未改）：`stuck` 只在自身速度被压到 20% 以下才累加；切线绕行给的是整速位移，`stuck` 随即回落，所以"绕行结束仍卡 → 传送救援"实机几乎到不了。救援逻辑改为直接单测（落点 55 半径、避开障碍）。
 - 单测 66 → 75：新增 `tests/ai.test.js` 9 例（无人机 / 越野车 / 自爆车 / 迫击炮 / 卡住绕行 / 传送救援 / Boss 召唤 / Boss 阶段推进 / 冲撞毁物）。
 - 验证：`npm test` 75/75；`npm run smoke` 快照逐字段一致（draw calls 64、tris 66,340）；产物 618,585 B；Boss 实机（CDP 固定步长 760 帧）phase 序列 `volley→pause1→warn→charge→pause2→rain`、零报错、draw calls 80。
+
+### P4 记录
+
+- 三层拆分完成：**AI**（`sim/ai/`）、**战斗规则**（`sim/collision/{contacts,separate}.js`、`sim/combat/{hit,kill}.js`）、**表现**（`game/enemies/view.js` 的 EnemyView）。
+- `enemies.js` 从 711 行降到 **204 行**，只剩生成（spawn/cloneNode）、每帧编排、端口装配与公开 API。
+- 依赖靠两个端口对象收口：`_makeAi()`（player/world/vfx/sfx/fireBullet/fireMortar/barrelBlast/spawn/muzzle/muzzleFlash）与 `_makeCombat()`（player/score/vfx/pickups/hurtPlayer/trauma/sfx/removeModel/markDead/defer/kill/blast/damage）；sim 层不再出现 `game`。
+- 外部 API 不变：`projectiles.js` 仍调 `enemies.damage/knockback/blast`，四个方法变成一行委托，所以调用方零改动。
+- 新增 `tests/ai.test.js`（9）、`tests/collision.test.js`（7）、`tests/combat.test.js`（8），单测 66 → **90**。
+- 验证：`npm test` 90/90；`npm run smoke` 快照逐字段一致（draw calls 64、tris 66,340）；产物 619,269 B（+0.15%）。
+- 实机（CDP 固定步长）：自爆车贴脸玩家 100 → 70 血并自毁；连锁爆炸炸死相邻无人机；Boss 招式序列 `volley → pause1 → warn`、零报错、draw calls 76。
+- 修掉拆分过程中的残留：`clear()` 里还写着 `this.chargeLine`（已搬到 EnemyView），导致冒烟启动报 `Cannot set properties of undefined (setting 'visible')`，改为 `this.view.chargeLine`。
+- 遗留观察（非本次引入）：敌人的 `stuck` 只在自身速度被压到 20% 以下才累加，而切线绕行给的是整速位移，`stuck` 随即回落——"绕行结束仍卡 → 传送救援"实际几乎不会触发；救援入口保持不变，用单测直接锁行为。
