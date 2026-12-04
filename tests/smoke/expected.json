@@ -1,0 +1,326 @@
+{
+  "meta": {
+    "seed": 20261204,
+    "steps": [
+      "intro",
+      "spawned",
+      "moved",
+      "fired",
+      "final"
+    ],
+    "chrome": ""
+  },
+  "snapshot": {
+    "intro": {
+      "state": "PLAYING",
+      "phase": "ACTIVE",
+      "wave": 1,
+      "timeScale": 1,
+      "x": 0,
+      "z": 0,
+      "heading": 0,
+      "turretYaw": 0,
+      "speed": 0,
+      "hp": 100,
+      "maxHp": 100,
+      "alive": true,
+      "shieldLevel": 0,
+      "shieldReady": false,
+      "score": 0,
+      "combo": 0,
+      "multiplier": 1,
+      "shots": 0,
+      "hits": 0,
+      "kills": 0,
+      "accuracy": 0,
+      "remaining": 9,
+      "queue": 9,
+      "choices": [],
+      "levels": {},
+      "muted": false,
+      "audio": "suspended",
+      "enemies": [],
+      "drawCalls": 48,
+      "triangles": 62040
+    },
+    "spawned": {
+      "state": "PLAYING",
+      "phase": "ACTIVE",
+      "wave": 1,
+      "timeScale": 1,
+      "x": 0,
+      "z": 0,
+      "heading": 0,
+      "turretYaw": 0,
+      "speed": 0,
+      "hp": 100,
+      "maxHp": 100,
+      "alive": true,
+      "shieldLevel": 0,
+      "shieldReady": false,
+      "score": 0,
+      "combo": 0,
+      "multiplier": 1,
+      "shots": 0,
+      "hits": 0,
+      "kills": 0,
+      "accuracy": 0,
+      "remaining": 9,
+      "queue": 8,
+      "choices": [],
+      "levels": {},
+      "muted": false,
+      "audio": "suspended",
+      "enemies": [
+        {
+          "type": "drone",
+          "hp": 22,
+          "x": -10.3,
+          "z": 43.6
+        }
+      ],
+      "drawCalls": 54,
+      "triangles": 63280
+    },
+    "killed": {
+      "state": "PLAYING",
+      "phase": "ACTIVE",
+      "wave": 1,
+      "timeScale": 1,
+      "x": 0,
+      "z": 0,
+      "heading": 0,
+      "turretYaw": 0,
+      "speed": 0,
+      "hp": 100,
+      "maxHp": 100,
+      "alive": true,
+      "shieldLevel": 0,
+      "shieldReady": false,
+      "score": 53,
+      "combo": 1,
+      "multiplier": 1.05,
+      "shots": 1,
+      "hits": 1,
+      "kills": 1,
+      "accuracy": 1,
+      "remaining": 9,
+      "queue": 7,
+      "choices": [],
+      "levels": {},
+      "muted": false,
+      "audio": "suspended",
+      "enemies": [
+        {
+          "type": "drone",
+          "hp": 22,
+          "x": -8.2,
+          "z": 34.5
+        },
+        {
+          "type": "drone",
+          "hp": 22,
+          "x": 21.1,
+          "z": 43.3
+        }
+      ],
+      "drawCalls": 65,
+      "triangles": 66094
+    },
+    "moved": {
+      "state": "PLAYING",
+      "phase": "ACTIVE",
+      "wave": 1,
+      "timeScale": 1,
+      "x": 0,
+      "z": 5.38,
+      "heading": 0,
+      "turretYaw": 0,
+      "speed": 4.324,
+      "hp": 95,
+      "maxHp": 100,
+      "alive": true,
+      "shieldLevel": 0,
+      "shieldReady": false,
+      "score": 53,
+      "combo": 1,
+      "multiplier": 1.05,
+      "shots": 1,
+      "hits": 1,
+      "kills": 1,
+      "accuracy": 1,
+      "remaining": 9,
+      "queue": 6,
+      "choices": [],
+      "levels": {},
+      "muted": false,
+      "audio": "suspended",
+      "enemies": [
+        {
+          "type": "drone",
+          "hp": 22,
+          "x": -5.4,
+          "z": 23.8
+        },
+        {
+          "type": "drone",
+          "hp": 22,
+          "x": 16.2,
+          "z": 36.3
+        },
+        {
+          "type": "drone",
+          "hp": 22,
+          "x": -48.7,
+          "z": 38.7
+        }
+      ],
+      "drawCalls": 67,
+      "triangles": 66634
+    },
+    "fired": {
+      "state": "PLAYING",
+      "phase": "ACTIVE",
+      "wave": 1,
+      "timeScale": 1,
+      "x": 0,
+      "z": 6.012,
+      "heading": 0,
+      "turretYaw": 0,
+      "speed": 0,
+      "hp": 65,
+      "maxHp": 100,
+      "alive": true,
+      "shieldLevel": 0,
+      "shieldReady": false,
+      "score": 53,
+      "combo": 0,
+      "multiplier": 1,
+      "shots": 3,
+      "hits": 1,
+      "kills": 1,
+      "accuracy": 0.333,
+      "remaining": 9,
+      "queue": 4,
+      "choices": [],
+      "levels": {},
+      "muted": false,
+      "audio": "suspended",
+      "enemies": [
+        {
+          "type": "drone",
+          "hp": 22,
+          "x": 11.6,
+          "z": 6
+        },
+        {
+          "type": "drone",
+          "hp": 22,
+          "x": -3.3,
+          "z": 19.2
+        },
+        {
+          "type": "drone",
+          "hp": 22,
+          "x": -20.9,
+          "z": 20
+        },
+        {
+          "type": "drone",
+          "hp": 22,
+          "x": -12.6,
+          "z": 39.4
+        },
+        {
+          "type": "drone",
+          "hp": 22,
+          "x": 54.9,
+          "z": 10.6
+        }
+      ],
+      "drawCalls": 73,
+      "triangles": 68296
+    },
+    "final": {
+      "state": "PLAYING",
+      "phase": "ACTIVE",
+      "wave": 1,
+      "timeScale": 1,
+      "x": 0,
+      "z": 6.012,
+      "heading": 0,
+      "turretYaw": -0.013,
+      "speed": 0,
+      "hp": 15,
+      "maxHp": 100,
+      "alive": true,
+      "shieldLevel": 0,
+      "shieldReady": false,
+      "score": 53,
+      "combo": 0,
+      "multiplier": 1,
+      "shots": 3,
+      "hits": 1,
+      "kills": 1,
+      "accuracy": 0.333,
+      "remaining": 9,
+      "queue": 2,
+      "choices": [],
+      "levels": {},
+      "muted": false,
+      "audio": "suspended",
+      "enemies": [
+        {
+          "type": "drone",
+          "hp": 22,
+          "x": -8,
+          "z": -2.4
+        },
+        {
+          "type": "drone",
+          "hp": 22,
+          "x": -8.1,
+          "z": 16.9
+        },
+        {
+          "type": "drone",
+          "hp": 22,
+          "x": -11.9,
+          "z": 2
+        },
+        {
+          "type": "drone",
+          "hp": 22,
+          "x": -5,
+          "z": 17
+        },
+        {
+          "type": "drone",
+          "hp": 22,
+          "x": 27.5,
+          "z": 8.3
+        },
+        {
+          "type": "drone",
+          "hp": 22,
+          "x": -19.3,
+          "z": -33.7
+        },
+        {
+          "type": "drone",
+          "hp": 22,
+          "x": 51.8,
+          "z": -7.2
+        }
+      ],
+      "drawCalls": 64,
+      "triangles": 66340
+    },
+    "render": {
+      "calls": 64,
+      "triangles": 66340,
+      "geometries": 46,
+      "textures": 2
+    }
+  }
+}

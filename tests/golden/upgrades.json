@@ -1,0 +1,412 @@
+{
+  "meta": {
+    "generatedAt": "2026-12-04T14:19:10.602Z",
+    "note": "重构前基线；改动需有明确理由"
+  },
+  "result": {
+    "armor": {
+      "applied": 5,
+      "hp": 225,
+      "levels": {
+        "armor": 5
+      },
+      "stats": {
+        "maxHp": 225,
+        "speedMul": 1,
+        "turnMul": 1,
+        "traverseMul": 1,
+        "reload": 1.4,
+        "directDamage": 60,
+        "splashDamage": 40,
+        "splashRadius": 4.5,
+        "mgDamage": 7,
+        "mgRate": 9,
+        "repairMul": 1,
+        "pickupMul": 1,
+        "shieldLevel": 0,
+        "shieldCooldown": 0,
+        "chainLevel": 0,
+        "chainDamage": 0,
+        "chainRadius": 0,
+        "scavengerLevel": 0,
+        "killHeal": 0
+      }
+    },
+    "loader": {
+      "applied": 5,
+      "hp": 100,
+      "levels": {
+        "loader": 5
+      },
+      "stats": {
+        "maxHp": 100,
+        "speedMul": 1,
+        "turnMul": 1,
+        "traverseMul": 1,
+        "reload": 0.6211874374999999,
+        "directDamage": 60,
+        "splashDamage": 40,
+        "splashRadius": 4.5,
+        "mgDamage": 7,
+        "mgRate": 9,
+        "repairMul": 1,
+        "pickupMul": 1,
+        "shieldLevel": 0,
+        "shieldCooldown": 0,
+        "chainLevel": 0,
+        "chainDamage": 0,
+        "chainRadius": 0,
+        "scavengerLevel": 0,
+        "killHeal": 0
+      }
+    },
+    "he": {
+      "applied": 4,
+      "hp": 100,
+      "levels": {
+        "he": 4
+      },
+      "stats": {
+        "maxHp": 100,
+        "speedMul": 1,
+        "turnMul": 1,
+        "traverseMul": 1,
+        "reload": 1.4,
+        "directDamage": 60,
+        "splashDamage": 69.96024999999999,
+        "splashRadius": 9.331199999999999,
+        "mgDamage": 7,
+        "mgRate": 9,
+        "repairMul": 1,
+        "pickupMul": 1,
+        "shieldLevel": 0,
+        "shieldCooldown": 0,
+        "chainLevel": 0,
+        "chainDamage": 0,
+        "chainRadius": 0,
+        "scavengerLevel": 0,
+        "killHeal": 0
+      }
+    },
+    "ap": {
+      "applied": 5,
+      "hp": 100,
+      "levels": {
+        "ap": 5
+      },
+      "stats": {
+        "maxHp": 100,
+        "speedMul": 1,
+        "turnMul": 1,
+        "traverseMul": 1,
+        "reload": 1.4,
+        "directDamage": 183.10546875,
+        "splashDamage": 40,
+        "splashRadius": 4.5,
+        "mgDamage": 7,
+        "mgRate": 9,
+        "repairMul": 1,
+        "pickupMul": 1,
+        "shieldLevel": 0,
+        "shieldCooldown": 0,
+        "chainLevel": 0,
+        "chainDamage": 0,
+        "chainRadius": 0,
+        "scavengerLevel": 0,
+        "killHeal": 0
+      }
+    },
+    "mgdmg": {
+      "applied": 5,
+      "hp": 100,
+      "levels": {
+        "mgdmg": 5
+      },
+      "stats": {
+        "maxHp": 100,
+        "speedMul": 1,
+        "turnMul": 1,
+        "traverseMul": 1,
+        "reload": 1.4,
+        "directDamage": 60,
+        "splashDamage": 40,
+        "splashRadius": 4.5,
+        "mgDamage": 25.990510000000004,
+        "mgRate": 9,
+        "repairMul": 1,
+        "pickupMul": 1,
+        "shieldLevel": 0,
+        "shieldCooldown": 0,
+        "chainLevel": 0,
+        "chainDamage": 0,
+        "chainRadius": 0,
+        "scavengerLevel": 0,
+        "killHeal": 0
+      }
+    },
+    "mgrate": {
+      "applied": 4,
+      "hp": 100,
+      "levels": {
+        "mgrate": 4
+      },
+      "stats": {
+        "maxHp": 100,
+        "speedMul": 1,
+        "turnMul": 1,
+        "traverseMul": 1,
+        "reload": 1.4,
+        "directDamage": 60,
+        "splashDamage": 40,
+        "splashRadius": 4.5,
+        "mgDamage": 7,
+        "mgRate": 21.97265625,
+        "repairMul": 1,
+        "pickupMul": 1,
+        "shieldLevel": 0,
+        "shieldCooldown": 0,
+        "chainLevel": 0,
+        "chainDamage": 0,
+        "chainRadius": 0,
+        "scavengerLevel": 0,
+        "killHeal": 0
+      }
+    },
+    "engine": {
+      "applied": 4,
+      "hp": 100,
+      "levels": {
+        "engine": 4
+      },
+      "stats": {
+        "maxHp": 100,
+        "speedMul": 1.5735193600000006,
+        "turnMul": 1.7490062499999994,
+        "traverseMul": 1,
+        "reload": 1.4,
+        "directDamage": 60,
+        "splashDamage": 40,
+        "splashRadius": 4.5,
+        "mgDamage": 7,
+        "mgRate": 9,
+        "repairMul": 1,
+        "pickupMul": 1,
+        "shieldLevel": 0,
+        "shieldCooldown": 0,
+        "chainLevel": 0,
+        "chainDamage": 0,
+        "chainRadius": 0,
+        "scavengerLevel": 0,
+        "killHeal": 0
+      }
+    },
+    "repair": {
+      "applied": 3,
+      "hp": 100,
+      "levels": {
+        "repair": 3
+      },
+      "stats": {
+        "maxHp": 100,
+        "speedMul": 1,
+        "turnMul": 1,
+        "traverseMul": 1,
+        "reload": 1.4,
+        "directDamage": 60,
+        "splashDamage": 40,
+        "splashRadius": 4.5,
+        "mgDamage": 7,
+        "mgRate": 9,
+        "repairMul": 3.375,
+        "pickupMul": 3.375,
+        "shieldLevel": 0,
+        "shieldCooldown": 0,
+        "chainLevel": 0,
+        "chainDamage": 0,
+        "chainRadius": 0,
+        "scavengerLevel": 0,
+        "killHeal": 0
+      }
+    },
+    "traverse": {
+      "applied": 3,
+      "hp": 100,
+      "levels": {
+        "traverse": 3
+      },
+      "stats": {
+        "maxHp": 100,
+        "speedMul": 1,
+        "turnMul": 1,
+        "traverseMul": 2.1970000000000005,
+        "reload": 1.4,
+        "directDamage": 60,
+        "splashDamage": 40,
+        "splashRadius": 4.5,
+        "mgDamage": 7,
+        "mgRate": 9,
+        "repairMul": 1,
+        "pickupMul": 1,
+        "shieldLevel": 0,
+        "shieldCooldown": 0,
+        "chainLevel": 0,
+        "chainDamage": 0,
+        "chainRadius": 0,
+        "scavengerLevel": 0,
+        "killHeal": 0
+      }
+    },
+    "shield": {
+      "applied": 4,
+      "hp": 100,
+      "levels": {
+        "shield": 4
+      },
+      "stats": {
+        "maxHp": 100,
+        "speedMul": 1,
+        "turnMul": 1,
+        "traverseMul": 1,
+        "reload": 1.4,
+        "directDamage": 60,
+        "splashDamage": 40,
+        "splashRadius": 4.5,
+        "mgDamage": 7,
+        "mgRate": 9,
+        "repairMul": 1,
+        "pickupMul": 1,
+        "shieldLevel": 4,
+        "shieldCooldown": 8,
+        "chainLevel": 0,
+        "chainDamage": 0,
+        "chainRadius": 0,
+        "scavengerLevel": 0,
+        "killHeal": 0
+      }
+    },
+    "chain": {
+      "applied": 3,
+      "hp": 100,
+      "levels": {
+        "chain": 3
+      },
+      "stats": {
+        "maxHp": 100,
+        "speedMul": 1,
+        "turnMul": 1,
+        "traverseMul": 1,
+        "reload": 1.4,
+        "directDamage": 60,
+        "splashDamage": 40,
+        "splashRadius": 4.5,
+        "mgDamage": 7,
+        "mgRate": 9,
+        "repairMul": 1,
+        "pickupMul": 1,
+        "shieldLevel": 0,
+        "shieldCooldown": 0,
+        "chainLevel": 3,
+        "chainDamage": 45,
+        "chainRadius": 6,
+        "scavengerLevel": 0,
+        "killHeal": 0
+      }
+    },
+    "scavenger": {
+      "applied": 3,
+      "hp": 100,
+      "levels": {
+        "scavenger": 3
+      },
+      "stats": {
+        "maxHp": 100,
+        "speedMul": 1,
+        "turnMul": 1,
+        "traverseMul": 1,
+        "reload": 1.4,
+        "directDamage": 60,
+        "splashDamage": 40,
+        "splashRadius": 4.5,
+        "mgDamage": 7,
+        "mgRate": 9,
+        "repairMul": 1,
+        "pickupMul": 1,
+        "shieldLevel": 0,
+        "shieldCooldown": 0,
+        "chainLevel": 0,
+        "chainDamage": 0,
+        "chainRadius": 0,
+        "scavengerLevel": 3,
+        "killHeal": 3
+      }
+    },
+    "emergency": {
+      "applied": 1,
+      "hp": 100,
+      "levels": {},
+      "stats": {
+        "maxHp": 100,
+        "speedMul": 1,
+        "turnMul": 1,
+        "traverseMul": 1,
+        "reload": 1.4,
+        "directDamage": 60,
+        "splashDamage": 40,
+        "splashRadius": 4.5,
+        "mgDamage": 7,
+        "mgRate": 9,
+        "repairMul": 1,
+        "pickupMul": 1,
+        "shieldLevel": 0,
+        "shieldCooldown": 0,
+        "chainLevel": 0,
+        "chainDamage": 0,
+        "chainRadius": 0,
+        "scavengerLevel": 0,
+        "killHeal": 0
+      }
+    }
+  },
+  "rolls": [
+    {
+      "seed": 1,
+      "ids": [
+        "repair",
+        "armor",
+        "engine"
+      ]
+    },
+    {
+      "seed": 2,
+      "ids": [
+        "traverse",
+        "ap",
+        "he"
+      ]
+    },
+    {
+      "seed": 3,
+      "ids": [
+        "traverse",
+        "armor",
+        "mgrate"
+      ]
+    },
+    {
+      "seed": 7,
+      "ids": [
+        "armor",
+        "loader",
+        "scavenger"
+      ]
+    },
+    {
+      "seed": 11,
+      "ids": [
+        "engine",
+        "mgrate",
+        "traverse"
+      ]
+    }
+  ]
+}

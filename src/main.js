@@ -46,6 +46,16 @@ function webglAvailable() {
   }
 }
 
+// ?seed=12345 固定随机源：冒烟测试与问题复现用；不传则按时间取种子
+function readSeed() {
+  const raw = new URLSearchParams(location.search).get("seed");
+  if (raw !== null && raw !== "") {
+    const n = Number(raw);
+    if (Number.isFinite(n)) return n >>> 0;
+  }
+  return (Date.now() ^ Math.floor(Math.random() * 0x7fffffff)) >>> 0;
+}
+
 // localStorage 不可用时退回内存存档，游戏照常
 function openStorage() {
   try {
@@ -87,7 +97,7 @@ class Game {
     this.projectiles = new Projectiles(this);
     this.pickups = new Pickups(this);
     // 刷怪与升级抽取各用一个独立的随机源
-    const seed = (Date.now() ^ Math.floor(Math.random() * 0x7fffffff)) >>> 0;
+    const seed = readSeed();
     this.director = new Director(this, makeRng(seed));
     this.upgradeRng = makeRng(Math.imul(seed, 2654435761) >>> 0);
     this.hud = new Hud(this);
