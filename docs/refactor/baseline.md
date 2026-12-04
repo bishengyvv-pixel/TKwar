@@ -61,7 +61,8 @@ npm run golden                # 重建 golden JSON（只在明确要改行为时
 | P3 | 玩家拆成 `sim/player/{drive,combat,weapons}` + `game/player/{controller,view}`，`player.js` 只留组装与调用顺序 | test 66/66；smoke 快照一致；产物 618,353 B（+0.30%）；实机截图核对车体/炮塔/履带 | `7084343` |
 | P4a | 敌人 AI 拆到 `sim/ai/`（movement + 4 个兵种 + Boss 阶段），`enemies.js` 711 → 438 行 | test 75/75；smoke 快照一致；产物 618,585 B（+0.04%）；Boss 实机跑完 volley→pause1→warn→charge→pause2→rain | `3ffe001` |
 
-| P4 | 敌人三层拆分：`sim/ai/`（AI）、`sim/collision` + `sim/combat`（接触/分离/伤害/死亡）、`game/enemies/view.js`（表现）；`enemies.js` 711 → 204 行 | test 90/90；smoke 快照逐字段一致（draw calls 64、tris 66,340）；产物 619,269 B（+0.15%）；CDP 实机验证自爆车/连锁/Boss 招式 | 见本次提交 |
+| P4 | 敌人三层拆分：`sim/ai/`（AI）、`sim/collision` + `sim/combat`（接触/分离/伤害/死亡）、`game/enemies/view.js`（表现）；`enemies.js` 711 → 204 行 | test 90/90；smoke 快照逐字段一致（draw calls 64、tris 66,340）；产物 619,269 B（+0.15%）；CDP 实机验证自爆车/连锁/Boss 招式 | `37f6510` |
+| P5 | 弹道拆分：规则进 `sim/projectiles/{shell,bullet,mortar,barrel}.js`（注入 raycast / 伤害端口），实例池与每帧提交进 `game/projectiles/view.js`；`projectiles.js` 只留开火入口与编排 | test 100/100；smoke 快照逐字段一致（draw calls 64、tris 66,340）；产物 620,171 B（+0.15%）；CDP 实机验证主炮命中/油桶连锁/迫击炮落点/敌方子弹 | `7010e45` |
 ### P1 记录
 
 - 波次三件事被拆开：**规格**（`waveSpec`，纯函数）、**出生点**（`spawnPoint`，纯函数）、**节奏**（`SpawnScheduler`，只认注入的 `pickPoint` / `spawn` 回调）。`Director` 退化成把三者接到 `game` 上的薄壳。
@@ -107,3 +108,13 @@ npm run golden                # 重建 golden JSON（只在明确要改行为时
 - 实机（CDP 固定步长）：自爆车贴脸玩家 100 → 70 血并自毁；连锁爆炸炸死相邻无人机；Boss 招式序列 `volley → pause1 → warn`、零报错、draw calls 76。
 - 修掉拆分过程中的残留：`clear()` 里还写着 `this.chargeLine`（已搬到 EnemyView），导致冒烟启动报 `Cannot set properties of undefined (setting 'visible')`，改为 `this.view.chargeLine`。
 - 遗留观察（非本次引入）：敌人的 `stuck` 只在自身速度被压到 20% 以下才累加，而切线绕行给的是整速位移，`stuck` 随即回落——"绕行结束仍卡 → 传送救援"实际几乎不会触发；救援入口保持不变，用单测直接锁行为。
+
+### P5 记录
+
+- 弹道按"规则 / 表现"两层拆开：`sim/projectiles/shell.js`（扫掠推进 + 命中结算）、`bullet.js`（岩石阻挡 / 打玩家 / 落地爆炸）、`mortar.js`（倒计时 + 落点范围伤害）、`barrel.js`（油桶连锁）。四个函数都只吃注入的 ctx，不 import three。
+- `game/projectiles/view.js` 承接四个实例池（炮弹 16 / 子弹 96 / Boss 炮弹 24 / 迫击炮 24）与预警圈，暴露 `renderShells / renderBullets / renderMortars`。
+- `game/projectiles.js` 431 → **216 行**，只留四类开火入口、`update` 编排与 `_makeCtx()` 端口（enemies / props / player / stats / raycast / raycastRocks / damage / knockback / damageProp / barrelBlast / noteHit / hurtPlayer / knockPlayer / trauma / sfx / queueBarrel）。
+- 语义保持不变：首帧扫掠从车体中心出发、直接命中只吃直接伤害、爆炸伤害只给 `e !== target`、同一发炮弹只计一次 `noteHit`、油桶 0.16 秒后才链爆、岩石优先于玩家与敌人。
+- 新增 `tests/projectiles.test.js` 11 例（空场推进、命中敌人、岩石优先、直接/溅射/击退/计分、只计一次、油桶连锁、岩石阻挡、打玩家、落地爆炸、迫击炮落点），单测 90 → **100**。
+- 验证：`npm test` 100/100；`npm run smoke` 快照逐字段一致（draw calls 64、tris 66,340）；产物 620,171 B（+0.16%）。
+- 实机（CDP 固定步长）：主炮 1 发命中正前方无人机（score 53）；油桶爆炸排入 1 个连锁、24 米外的越野车不掉血；迫击炮 1.6 秒后落地把玩家从 100 打到 78；敌方子弹 12 米外命中扣 8 血；零报错。
