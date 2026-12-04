@@ -1,0 +1,175 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { Drive } from "../src/sim/player/drive.js";
+import { Combat } from "../src/sim/player/combat.js";
+import { Weapons } from "../src/sim/player/weapons.js";
+import { readControls } from "../src/game/player/controller.js";
+import { makePlayerStats } from "../src/game/upgrades.js";
+import { CFG } from "../src/config.js";
+
+const P = CFG.player;
+
+function stats(over) {
+  return Object.assign(makePlayerStats(), over || {});
+}
+
+function input(opts = {}) {
+  const keys = opts.keys || [];
+  return {
+    mouse: { left: !!opts.left, right: !!opts.right },
+    clicked: {},
+    down: (code) => keys.includes(code)
+  };
+}
+
+function freeWorld() {
+  return { resolve() {} };
+}
+
+function stepFor(drive, seconds, controls, dt = 1 / 60, world = freeWorld()) {
+  const s = stats();
+  for (let t = 0; t < seconds; t += dt) drive.step(dt, controls, s, world);
+  return s;
+}
+
+test("前进加速到极速并保持", () => {
+  const d = new Drive();
+  stepFor(d, 2, { throttle: 1, steer: 0 });
+  assert.ok(Math.abs(d.speed - P.maxSpeed) < 1e-6);
+});
+
+test("松油门按加速率滑行，反向才用制动", () => {
+  const s = stats();
+  const d = new Drive();
+  d.speed = 5;
+  d.step(0.1, { throttle: 0, steer: 0 }, s, freeWorld());
+  assert.ok(Math.abs(d.speed - (5 - P.accel * 0.1)) < 1e-9);
+
+  d.speed = 5;
+  d.step(0.1, { throttle: -1, steer: 0 }, s, freeWorld());
+  assert.ok(Math.abs(d.speed - (5 - P.brake * 0.1)) < 1e-9);
+});
+
+test("倒车速度被 maxReverse 截断", () => {
+  const d = new Drive();
+  stepFor(d, 3, { throttle: -1, steer: 0 });
+  assert.ok(Math.abs(d.speed + P.maxReverse) < 1e-6);
+});
+
+test("高速转向按 turnHighSpeed 衰减", () => {
+  const s = stats();
+  const fast = new Drive();
+  fast.speed = P.maxSpeed;
+  const h0 = fast.heading;
+  fast.step(0.1, { throttle: 1, steer: 1 }, s, freeWorld());
+  const fastTurn = Math.abs(fast.heading - h0);
+
+  const slow = new Drive();
+  slow.speed = 1;
+  const h1 = slow.heading;
+  slow.step(0.1, { throttle: 1, steer: 1 }, s, freeWorld());
+  const slowTurn = Math.abs(slow.heading - h1);
+
+  assert.ok(fastTurn < slowTurn);
+  assert.ok(Math.abs(fastTurn - P.turnRate * P.turnHighSpeed * 0.1) < 1e-6);
+  assert.ok(Math.abs(slowTurn - P.turnRate * 0.1) < 1e-6);
+});
+
+test("倒车时转向左右互换", () => {
+  const s = stats();
+  const fwd = new Drive();
+  fwd.speed = 2;
+  fwd.step(0.1, { throttle: 0, steer: 1 }, s, freeWorld());
+
+  const back = new Drive();
+  back.speed = -2;
+  back.step(0.1, { throttle: 0, steer: 1 }, s, freeWorld());
+  assert.ok(back.heading < 0 && fwd.heading > 0);
+});
+
+test("撞墙：实际位移不足时速度指数衰减", () => {
+  const d = new Drive();
+  d.speed = 5;
+  const wall = { resolve: (pos) => { pos.x = 0; pos.z = 0; } };
+  d.step(0.1, { throttle: 1, steer: 0 }, stats(), wall);
+  assert.ok(d.speed < 5 * 0.5);
+});
+
+test("受伤扣装甲并置闪白，归零后死亡", () => {
+  const c = new Combat(makePlayerStats);
+  assert.equal(c.hit(30), 30);
+  assert.equal(c.hp, 70);
+  assert.equal(c.hurtFlash, 0.25);
+
+  c.hit(1000);
+  assert.equal(c.hp, 0);
+  assert.equal(c.alive, false);
+  assert.equal(c.hit(10), 0, "已死亡不再结算");
+});
+
+test("护盾抵挡一次伤害后进入充能", () => {
+  const c = new Combat(makePlayerStats);
+  c.stats.shieldLevel = 1;
+  c.stats.shieldCooldown = 12;
+  c.shieldReady = true;
+
+  assert.equal(c.hit(30), 0);
+  assert.equal(c.absorbed, true);
+  assert.equal(c.hp, c.stats.maxHp);
+  assert.equal(c.shieldReady, false);
+  assert.equal(c.shieldTimer, 12);
+
+  assert.equal(c.hit(30), 30, "护盾破后照常扣血");
+});
+
+test("护盾充能进度随计时推进", () => {
+  const c = new Combat(makePlayerStats);
+  c.stats.shieldLevel = 1;
+  c.stats.shieldCooldown = 12;
+  c.shieldReady = false;
+  c.shieldTimer = 12;
+  c.update(6);
+  assert.ok(Math.abs(c.shieldProgress - 0.5) < 1e-9);
+  c.update(6);
+  assert.equal(c.shieldReady, true);
+  assert.equal(c.shieldProgress, 1);
+});
+
+test("治疗被装甲上限截断", () => {
+  const c = new Combat(makePlayerStats);
+  c.hp = 90;
+  assert.equal(c.heal(50), 10);
+  assert.equal(c.hp, 100);
+});
+
+test("主炮按装填时间开火，机枪按射速开火", () => {
+  const w = new Weapons();
+  const s = stats();
+  let shots = 0;
+  const actions = { cannon: () => { shots++; }, mg: () => { shots++; } };
+
+  w.fire(s, input({ left: true }), actions);
+  assert.equal(shots, 1);
+  assert.ok(Math.abs(w.reload - s.reload) < 1e-9);
+
+  w.fire(s, input({ left: true }), actions);
+  assert.equal(shots, 1, "装填中不能开炮");
+
+  w.tick(s.reload);
+  w.fire(s, input({ left: true }), actions);
+  assert.equal(shots, 2);
+
+  w.fire(s, input({ right: true }), actions);
+  assert.equal(shots, 3);
+  w.fire(s, input({ right: true }), actions);
+  assert.equal(shots, 3, "射速闸门");
+  w.tick(1 / s.mgRate);
+  w.fire(s, input({ right: true }), actions);
+  assert.equal(shots, 4);
+});
+
+test("操作映射：W/S 与 A/D，死亡时不接受输入", () => {
+  assert.deepEqual(readControls(input({ keys: ["KeyW", "KeyA"] }), true), { throttle: 1, steer: 1 });
+  assert.deepEqual(readControls(input({ keys: ["KeyS", "KeyD"] }), true), { throttle: -1, steer: -1 });
+  assert.deepEqual(readControls(input({ keys: ["KeyW", "KeyA"] }), false), { throttle: 0, steer: 0 });
+});

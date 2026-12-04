@@ -71,3 +71,16 @@ npm run golden                # 重建 golden JSON（只在明确要改行为时
 - 投影结果用 `createRadarFrame()` 预分配复用，绘制仍是原来的 canvas 调用顺序，所以画面没有变化。
 - 新增 `tests/hud-model.test.js`（6 例）与 `tests/radar.test.js`（8 例），单测 40 → 54。
 - 逐项对照过的界面：装甲条（含低血红色档）、护盾隐藏态、波次/剩余敌人、得分/连击/最高分、装填环、雷达、受伤红边。
+| P3 | 玩家拆成 `sim/player/{drive,combat,weapons}` + `game/player/{controller,view}`，`player.js` 只留组装与调用顺序 | test 66/66；smoke 快照一致；产物 618,353 B（+0.30%）；实机截图核对车体/炮塔/履带 | 见本次提交 |
+### P3 记录
+
+- player.js 从 220 行减到 141 行，只剩组装、状态访问器与每帧调用顺序；车里三件事各有一个类：
+  - Drive（sim/player/drive.js）：位置/朝向/速度/炮塔角/击退/里程，含松油门滑行、高速转向衰减、倒车反向、撞墙泄速；
+  - Combat（sim/player/combat.js）：装甲、存活、护盾充能与抵挡、受伤闪白、治疗上限；
+  - Weapons（sim/player/weapons.js）：装填与射速闸门，开火动作由回调注入。
+- 表现层独立成 game/player/view.js（后坐/侧倾/俯仰阻尼 + 模型姿态同步），输入映射独立成 game/player/controller.js。
+- 对外字段用访问器保持兼容（p.pos/p.heading/p.speed/p.hp/p.stats/p.reload/p.turretYaw/p.shieldReady…），其余模块 0 改动。
+- 新增 	ests/player.test.js 12 例（运动 6、生存 4、武器 1、输入 1），单测 54 → 66。
+- 验证：
+pm test 66/66；
+pm run smoke 快照逐字段一致（draw calls 64、tris 66,340）；产物 618,353 B（+0.30%）；实机截图确认车体行驶、炮塔指向、履带与扬尘正常。

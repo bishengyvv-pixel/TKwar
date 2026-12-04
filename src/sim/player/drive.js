@@ -1,0 +1,87 @@
+// 车体运动状态：位置、朝向、速度、炮塔角、击退与履带里程。
+// 纯数值逻辑（只依赖 config / core），不引用 Three.js，也不碰 DOM。
+import { CFG } from "../../config.js";
+import { damp, rotateToward, wrapAngle } from "../../core/math.js";
+
+const P = CFG.player;
+
+export class Drive {
+  constructor() {
+    this.pos = { x: 0, z: 0 };
+    this.aim = { x: 0, z: 12 };
+    this.reset();
+  }
+
+  reset() {
+    this.pos.x = 0;
+    this.pos.z = 0;
+    this.heading = 0;
+    this.turretYaw = 0;
+    this.speed = 0;
+    this.dist = 0;
+    this.kx = 0;
+    this.kz = 0;
+    this.aim.x = 0;
+    this.aim.z = 12;
+  }
+
+  get radius() {
+    return P.radius;
+  }
+
+  // 被击退：沿 (dx, dz) 方向获得速度 v
+  knock(dx, dz, v) {
+    this.kx += dx * v;
+    this.kz += dz * v;
+  }
+
+  // 前进一帧车体。返回 maxF（给车身姿态计算用）。
+  step(dt, controls, stats, world) {
+    const thr = controls.throttle;
+    const steer = controls.steer;
+    const maxF = P.maxSpeed * stats.speedMul;
+    const target = thr > 0 ? maxF : thr < 0 ? -P.maxReverse * stats.speedMul : 0;
+
+    // 松油门按加速率滑行，只有反向踩才用制动力
+    const sameDir = this.speed === 0 || Math.sign(target) === Math.sign(this.speed);
+    const rate = thr !== 0 && sameDir ? P.accel : thr === 0 ? P.accel : P.brake;
+    if (this.speed < target) this.speed = Math.min(target, this.speed + rate * dt);
+    else if (this.speed > target) this.speed = Math.max(target, this.speed - rate * dt);
+
+    const high = Math.abs(this.speed) > maxF * 0.6;
+    const turn = P.turnRate * stats.turnMul * (high ? P.turnHighSpeed : 1);
+    this.heading = wrapAngle(this.heading + steer * turn * dt * (this.speed < -0.1 ? -1 : 1));
+
+    const px = this.pos.x;
+    const pz = this.pos.z;
+    const stepLen = this.speed * dt;
+    this.pos.x += Math.sin(this.heading) * stepLen + this.kx * dt;
+    this.pos.z += Math.cos(this.heading) * stepLen + this.kz * dt;
+    const kd = Math.exp(-6 * dt);
+    this.kx *= kd;
+    this.kz *= kd;
+
+    world.resolve(this.pos, P.radius);
+    const moved = Math.hypot(this.pos.x - px, this.pos.z - pz);
+    // 撞墙：实际位移远小于预期时快速泄掉速度
+    if (Math.abs(stepLen) > 1e-5 && moved < Math.abs(stepLen) * 0.35) this.speed *= Math.exp(-10 * dt);
+    this.dist += Math.sign(this.speed) * moved;
+    return maxF;
+  }
+
+  // 屏幕中心准星 → 地面点 → 炮塔转向
+  aimTurret(dt, camera, ndcX, ndcY, stats) {
+    if (!camera.screenToPlane(ndcX, ndcY, P.aimPlaneY, this.aim)) return;
+    const dx = this.aim.x - this.pos.x;
+    const dz = this.aim.z - this.pos.z;
+    if (dx * dx + dz * dz > 1) {
+      this.turretYaw = rotateToward(this.turretYaw, Math.atan2(dx, dz), P.turretRate * stats.traverseMul * dt);
+    }
+  }
+
+  // 标题界面：不接受输入，只缓慢巡视
+  coast(dt) {
+    this.speed = damp(this.speed, 0, 6, dt);
+    this.turretYaw = wrapAngle(this.turretYaw + dt * 0.35);
+  }
+}
