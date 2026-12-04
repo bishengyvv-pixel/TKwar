@@ -94,6 +94,7 @@ export class Player {
 
     // ---- 车体 ----
     const controls = readControls(input, c.alive);
+    this.controls = controls;
     const maxF = d.step(dt, controls, c.stats, world);
 
     // ---- 炮塔 ----

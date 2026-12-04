@@ -1,18 +1,47 @@
-// WebAudio 合成音效：全部实时生成，不加载任何音频文件；任何失败都不影响游戏。
+// WebAudio 音效：优先播放打包进 game.js 的采样，未就绪/解码失败时回退到实时合成。
+// 任何失败都不影响游戏；`?nosample=1` 可整包回到纯合成。
 import { MIN_GAP, SOUNDS } from "./recipes.js";
 import { tone, noise } from "./synth.js";
-import { createEngine, updateEngine } from "./engine.js";
+import { createEngine, updateEngine, ensureSampleEngine } from "./engine.js";
+import { preload } from "./bank.js";
+import { playEvent } from "./voice.js";
+import { SAMPLE_MAP } from "./sample-map.js";
+import { updateTrack } from "./track.js";
+
+const BUS_GAIN = 0.9;
+const DUCK_GAIN = 0.62;
+
+function noSampleFlag() {
+  try {
+    return typeof location !== "undefined" && /(?:^|[?&])nosample=1\b/.test(location.search);
+  } catch (e) {
+    return false;
+  }
+}
 
 export class AudioSys {
-  constructor(muted) {
+  constructor(muted, opts = {}) {
     this.muted = !!muted;
     this.volume = 0.55;
+    this.sampleGain = 1;
     this.ctx = null;
     this.master = null;
+    this.sfxBus = null;
     this.noise = null;
     this.engine = null;
+    this.track = null;
     this.last = {};
     this.failed = false;
+
+    // 采样相关
+    this.sampleOn = opts.samples !== false && !noSampleFlag();
+    this.bank = new Map();
+    this.bankReady = false;
+    this.sampleFailed = [];
+    this.voices = new Map();
+    this.voiceTotal = 0;
+    this.samplePlays = {};
+    this._preloading = false;
   }
 
   // 首次用户操作时创建并恢复 AudioContext
@@ -39,6 +68,10 @@ export class AudioSys {
     this.ctx = ctx;
     this.master = ctx.createGain();
     this.master.gain.value = this.muted ? 0 : this.volume;
+    // 采样与合成的统一总线：ducking 与后续调音量都动这里，master 语义不变
+    this.sfxBus = ctx.createGain();
+    this.sfxBus.gain.value = BUS_GAIN;
+    this.sfxBus.connect(this.master);
     // 压限，避免多个爆炸叠加爆音
     const comp = ctx.createDynamicsCompressor();
     this.master.connect(comp);
@@ -50,10 +83,13 @@ export class AudioSys {
     for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
     this.noise = buf;
     this.engine = createEngine(this);
+    if (this.sampleOn) preload(this);
   }
 
-  setEngine(ratio, on) {
+  setEngine(ratio, on, steer = 0) {
+    ensureSampleEngine(this);
     updateEngine(this, ratio, on);
+    if (this.sampleOn) updateTrack(this, ratio, steer, on);
   }
 
   setMuted(muted) {
@@ -66,20 +102,49 @@ export class AudioSys {
     }
   }
 
+  // 大爆炸时把总线短暂压低，制造"压住其它声音"的重击感
+  duck() {
+    if (!this.sfxBus || !this.ctx) return;
+    try {
+      const t = this.ctx.currentTime;
+      const g = this.sfxBus.gain;
+      g.cancelScheduledValues(t);
+      g.setTargetAtTime(DUCK_GAIN, t, 0.02);
+      g.setTargetAtTime(BUS_GAIN, t + 0.25, 0.09);
+    } catch (e) {
+      // 忽略
+    }
+  }
+
   play(name) {
     if (this.failed || !this.ctx || this.muted) return;
-    const fn = SOUNDS[name];
-    if (!fn) return;
     try {
       if (this.ctx.state !== "running") return;
       const now = this.ctx.currentTime;
-      const gap = MIN_GAP[name] || 0.03;
+      const ev = SAMPLE_MAP[name];
+      const gap = Math.max(MIN_GAP[name] || 0, ev ? ev.gap : 0);
       if (now - (this.last[name] || -1) < gap) return;
       this.last[name] = now;
-      fn(this);
+
+      // 采样成功就不再叠合成音，二者互斥
+      if (this.sampleOn && playEvent(this, name)) return;
+      const fn = SOUNDS[name];
+      if (fn) fn(this);
     } catch (e) {
       // 音频失败不影响游戏
     }
+  }
+
+  // 调试/验收用：当前采样状态快照
+  stats() {
+    return {
+      sampleOn: this.sampleOn,
+      bankReady: this.bankReady,
+      bank: this.bank.size,
+      failed: this.sampleFailed.slice(),
+      voiceTotal: this.voiceTotal,
+      plays: { ...this.samplePlays }
+    };
   }
 
   _tone(type, f0, f1, dur, vol, delay = 0) {

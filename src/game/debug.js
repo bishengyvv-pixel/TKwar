@@ -72,6 +72,7 @@ export function installDebug(game) {
       killAll: () => game.enemies.killAll(),
       setHp: (n) => debugSetHp(game, n)
     },
+    audio: game.audio,
     game
   };
   window.__game = api;

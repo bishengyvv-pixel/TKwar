@@ -50,6 +50,7 @@ const ctx = await context({
   target: "es2020",
   outfile: path.join(dist, "game.js"),
   sourcemap: "inline",
+  loader: { ".ogg": "dataurl" },
   logLevel: "silent",
   plugins: [
     {

@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>音效试听 · 沙海炮火</title>
+<style>
+  :root { --ink:#1a1430; --cream:#fff1d6; --sand:#ffd23f; --orange:#ff9f1c; --red:#e63946; --green:#7dff9a; }
+  * { box-sizing: border-box; }
+  body { margin:0; padding:32px; background:#2a1f3d; color:var(--cream);
+         font-family:"Trebuchet MS","Microsoft YaHei",sans-serif; }
+  h1 { font-size:24px; margin:0 0 6px; color:var(--sand); }
+  p.hint { margin:0 0 20px; opacity:.72; font-size:13px; line-height:1.6; }
+  p.hint b { color:var(--orange); }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:14px; }
+  .card { background:var(--cream); color:var(--ink); border:3px solid var(--ink);
+          border-radius:12px; box-shadow:5px 5px 0 var(--ink); padding:12px 14px; }
+  .card.playing { background:#fff9e6; box-shadow:5px 5px 0 var(--orange); }
+  .card h2 { font-size:16px; margin:0 0 3px; display:flex; align-items:center; gap:6px; }
+  .card .src { font-size:11px; opacity:.62; word-break:break-all; margin-bottom:6px; }
+  .card .meta { font-size:11px; opacity:.8; margin-bottom:10px; font-variant-numeric:tabular-nums; }
+  .tag { display:inline-block; background:var(--orange); color:#fff; border-radius:4px;
+         padding:1px 5px; font-size:10px; }
+  .bar { display:flex; gap:8px; align-items:center; }
+  button { font:inherit; font-weight:800; font-size:13px; cursor:pointer; background:var(--sand);
+           color:var(--ink); border:2px solid var(--ink); border-radius:8px;
+           box-shadow:3px 3px 0 var(--ink); padding:6px 12px; }
+  button:active { transform:translate(3px,3px); box-shadow:none; }
+  button.ghost { background:var(--cream); }
+  .wave { height:34px; margin:8px 0 10px; display:block; width:100%; }
+  footer { margin-top:22px; font-size:12px; opacity:.6; line-height:1.7; }
+</style>
+</head>
+<body>
+  <h1>音效试听</h1>
+  <p class="hint">10 个成品音效，来自 War Thunder RCSM 包的 FSB5 采样，已做单声道 / 去静音 / 循环交叉淡化 / 软限幅（峰值 ≤0.80，编码后 ≤0.99）。<br>
+  <b>仅作开发占位</b>，发布前必须换成自录或已授权素材。点击卡片播放；循环音可切换连续播放。</p>
+  <div class="grid" id="grid"></div>
+  <footer>单页完全离线（manifest 已内联，音频用相对路径），可直接双击打开。</footer>
+<script>
+const ITEMS = [
+  {
+    "id": "cannon_01",
+    "file": "cannon_01.ogg",
+    "source": "tanks_weapons#39 (cannon_close_4)",
+    "duration": 1.15,
+    "sample_rate": 44100,
+    "loop": false,
+    "bytes": 13503
+  },
+  {
+    "id": "cannon_02",
+    "file": "cannon_02.ogg",
+    "source": "tanks_weapons#111 (cannon_close_3)",
+    "duration": 1.25,
+    "sample_rate": 44100,
+    "loop": false,
+    "bytes": 14108
+  },
+  {
+    "id": "mg_01",
+    "file": "mg_01.ogg",
+    "source": "tanks_weapons#13 (M1919_Browning_MG_body_3p_20)",
+    "duration": 0.101,
+    "sample_rate": 48000,
+    "loop": false,
+    "bytes": 4813
+  },
+  {
+    "id": "mg_02",
+    "file": "mg_02.ogg",
+    "source": "tanks_weapons#16 (M1919_Browning_MG_body_3p_15)",
+    "duration": 0.101,
+    "sample_rate": 48000,
+    "loop": false,
+    "bytes": 4843
+  },
+  {
+    "id": "hit_metal",
+    "file": "hit_metal.ogg",
+    "source": "tanks_object_crash#198 (road_barrier_impact-001)",
+    "duration": 0.45,
+    "sample_rate": 44100,
+    "loop": false,
+    "bytes": 7329
+  },
+  {
+    "id": "casing",
+    "file": "casing.ogg",
+    "source": "tanks_weapons#21 (shell_50cal_vehicle_28)",
+    "duration": 0.6,
+    "sample_rate": 48000,
+    "loop": false,
+    "bytes": 8642
+  },
+  {
+    "id": "explosion_small",
+    "file": "explosion_small.ogg",
+    "source": "tanks_explosions#3 (Expl_Smoke_Core-001)",
+    "duration": 1.4,
+    "sample_rate": 44100,
+    "loop": false,
+    "bytes": 15037
+  },
+  {
+    "id": "explosion_big",
+    "file": "explosion_big.ogg",
+    "source": "tanks_explosions#56 (Expl_Med_CoreBass_Close-002)",
+    "duration": 2.4,
+    "sample_rate": 48000,
+    "loop": false,
+    "bytes": 21260
+  },
+  {
+    "id": "engine_loop",
+    "file": "engine_loop.ogg",
+    "source": "tanks_engines#56 (centauro_idle)",
+    "duration": 3.2,
+    "sample_rate": 48000,
+    "loop": true,
+    "bytes": 33096
+  },
+  {
+    "id": "track_loop",
+    "file": "track_loop.ogg",
+    "source": "tanks_effects#39 (track_hit_middle-002)",
+    "duration": 0.934,
+    "sample_rate": 44100,
+    "loop": true,
+    "bytes": 14459
+  }
+];
+const grid = document.getElementById("grid");
+let current = null;
+
+for (const item of ITEMS) {
+  const card = document.createElement("div");
+  card.className = "card";
+  card.innerHTML = `
+    <h2>${item.id}${item.loop ? '<span class="tag">循环</span>' : ""}</h2>
+    <div class="src">${item.source}</div>
+    <div class="meta">${item.duration.toFixed(2)}s · ${item.sample_rate}Hz · ${(item.bytes/1024).toFixed(1)}KB</div>
+    <canvas class="wave" width="600" height="68"></canvas>
+    <div class="bar"></div>`;
+
+  const audio = new Audio(item.file);
+  audio.preload = "auto";
+  const canvas = card.querySelector("canvas");
+
+  const playBtn = document.createElement("button");
+  playBtn.textContent = "▶ 播放";
+  playBtn.onclick = () => {
+    if (current && current !== audio) { current.pause(); current.currentTime = 0; }
+    current = audio;
+    audio.currentTime = 0;
+    audio.play();
+  };
+
+  const loopBtn = document.createElement("button");
+  loopBtn.className = "ghost";
+  loopBtn.textContent = "↻ 循环";
+  loopBtn.style.display = item.loop ? "" : "none";
+  loopBtn.onclick = () => {
+    audio.loop = !audio.loop;
+    loopBtn.textContent = audio.loop ? "■ 停止" : "↻ 循环";
+    if (audio.loop) { if (current && current !== audio) { current.pause(); } current = audio; audio.currentTime = 0; audio.play(); }
+    else audio.pause();
+  };
+
+  audio.onplay = () => card.classList.add("playing");
+  audio.onended = () => { card.classList.remove("playing"); };
+  audio.onpause = () => card.classList.remove("playing");
+
+  card.querySelector(".bar").append(playBtn, loopBtn);
+  grid.appendChild(card);
+
+  // 解码后画波形
+  const ctx = canvas.getContext("2d");
+  audio.addEventListener("loadedmetadata", () => draw(canvas, ctx, null));
+  audio.addEventListener("canplay", () => draw(canvas, ctx, audio));
+}
+
+function draw(canvas, ctx, audio) {
+  const w = canvas.width, h = canvas.height, mid = h / 2;
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = "#1a1430";
+  ctx.fillRect(0, mid - 0.5, w, 1);
+  if (!audio) return;
+  try {
+    const ac = new (window.AudioContext || window.webkitAudioContext)();
+    fetch(audio.src).then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).then(buf => {
+      const d = buf.getChannelData(0), step = Math.ceil(d.length / w);
+      ctx.fillStyle = "#ff9f1c";
+      for (let x = 0; x < w; x++) {
+        let peak = 0;
+        for (let i = 0; i < step; i++) { const v = Math.abs(d[x * step + i] || 0); if (v > peak) peak = v; }
+        const hh = Math.max(1, peak * (h - 4));
+        ctx.fillRect(x, mid - hh / 2, 1, hh);
+      }
+      ac.close();
+    }).catch(() => {});
+  } catch (e) {}
+}
+</script>
+</body>
+</html>

@@ -11,3 +11,14 @@ dist/
 # 系统文件
 .DS_Store
 Thumbs.db
+
+# 第三方音效素材（War Thunder 模组，版权归 Gaijin）：只在本地试听，勿提交/分发
+assets/sfx/*.ogg
+assets/sfx/samples.b64.json
+assets/sfx/embedded-demo.html
+
+# 音效源包与解包目录（体积大且受版权限制）
+docs/gamesound/
+
+# 音效提取工具链依赖的二进制解码库
+tools/audio/*.dll

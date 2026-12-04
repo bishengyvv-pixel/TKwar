@@ -11,7 +11,7 @@ export function tone(sys, type, f0, f1, dur, vol, delay = 0) {
   g.gain.exponentialRampToValueAtTime(vol, t + 0.006);
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   o.connect(g);
-  g.connect(sys.master);
+  g.connect(sys.sfxBus || sys.master);
   o.start(t);
   o.stop(t + dur + 0.03);
 }
@@ -32,7 +32,7 @@ export function noise(sys, dur, vol, f0, f1, q = 0.8, type = "lowpass", delay = 
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   src.connect(f);
   f.connect(g);
-  g.connect(sys.master);
+  g.connect(sys.sfxBus || sys.master);
   src.start(t, Math.random() * 0.5);
   src.stop(t + dur + 0.03);
 }

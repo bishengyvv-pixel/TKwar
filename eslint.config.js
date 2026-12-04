@@ -22,7 +22,9 @@ const browser = {
   HTMLElement: "readonly",
   Image: "readonly",
   URLSearchParams: "readonly",
-  fetch: "readonly"
+  fetch: "readonly",
+  atob: "readonly",
+  btoa: "readonly"
 };
 
 const node = {
@@ -37,7 +39,9 @@ const node = {
   setInterval: "readonly",
   clearInterval: "readonly",
   AbortController: "readonly",
-  WebSocket: "readonly"
+  WebSocket: "readonly",
+  atob: "readonly",
+  btoa: "readonly"
 };
 
 const simForbidden = {

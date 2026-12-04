@@ -15,6 +15,7 @@ await build({
   target: 'es2020',
   outfile: path.join(dist, 'game.js'),
   legalComments: 'none',
+  loader: { '.ogg': 'dataurl' },
   logLevel: 'info'
 });
 await copyFile(path.join(root, 'index.html'), path.join(dist, 'index.html'));

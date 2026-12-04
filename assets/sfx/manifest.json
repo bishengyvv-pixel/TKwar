@@ -1,0 +1,112 @@
+[
+  {
+    "id": "cannon_01",
+    "file": "cannon_01.ogg",
+    "path": "assets/sfx/cannon_01.ogg",
+    "source": "tanks_weapons#39 (cannon_close_4)",
+    "duration": 1.15,
+    "sample_rate": 44100,
+    "channels": 1,
+    "loop": false,
+    "bytes": 13503
+  },
+  {
+    "id": "cannon_02",
+    "file": "cannon_02.ogg",
+    "path": "assets/sfx/cannon_02.ogg",
+    "source": "tanks_weapons#111 (cannon_close_3)",
+    "duration": 1.25,
+    "sample_rate": 44100,
+    "channels": 1,
+    "loop": false,
+    "bytes": 14108
+  },
+  {
+    "id": "mg_01",
+    "file": "mg_01.ogg",
+    "path": "assets/sfx/mg_01.ogg",
+    "source": "tanks_weapons#13 (M1919_Browning_MG_body_3p_20)",
+    "duration": 0.101,
+    "sample_rate": 48000,
+    "channels": 1,
+    "loop": false,
+    "bytes": 4813
+  },
+  {
+    "id": "mg_02",
+    "file": "mg_02.ogg",
+    "path": "assets/sfx/mg_02.ogg",
+    "source": "tanks_weapons#16 (M1919_Browning_MG_body_3p_15)",
+    "duration": 0.101,
+    "sample_rate": 48000,
+    "channels": 1,
+    "loop": false,
+    "bytes": 4843
+  },
+  {
+    "id": "hit_metal",
+    "file": "hit_metal.ogg",
+    "path": "assets/sfx/hit_metal.ogg",
+    "source": "tanks_object_crash#198 (road_barrier_impact-001)",
+    "duration": 0.45,
+    "sample_rate": 44100,
+    "channels": 1,
+    "loop": false,
+    "bytes": 7329
+  },
+  {
+    "id": "casing",
+    "file": "casing.ogg",
+    "path": "assets/sfx/casing.ogg",
+    "source": "tanks_weapons#21 (shell_50cal_vehicle_28)",
+    "duration": 0.6,
+    "sample_rate": 48000,
+    "channels": 1,
+    "loop": false,
+    "bytes": 8642
+  },
+  {
+    "id": "explosion_small",
+    "file": "explosion_small.ogg",
+    "path": "assets/sfx/explosion_small.ogg",
+    "source": "tanks_explosions#3 (Expl_Smoke_Core-001)",
+    "duration": 1.4,
+    "sample_rate": 44100,
+    "channels": 1,
+    "loop": false,
+    "bytes": 15037
+  },
+  {
+    "id": "explosion_big",
+    "file": "explosion_big.ogg",
+    "path": "assets/sfx/explosion_big.ogg",
+    "source": "tanks_explosions#56 (Expl_Med_CoreBass_Close-002)",
+    "duration": 2.4,
+    "sample_rate": 48000,
+    "channels": 1,
+    "loop": false,
+    "bytes": 21260
+  },
+  {
+    "id": "engine_loop",
+    "file": "engine_loop.ogg",
+    "path": "assets/sfx/engine_loop.ogg",
+    "source": "tanks_engines#56 (centauro_idle)",
+    "duration": 3.2,
+    "sample_rate": 48000,
+    "channels": 1,
+    "loop": true,
+    "bytes": 33096
+  },
+  {
+    "id": "track_loop",
+    "file": "track_loop.ogg",
+    "path": "assets/sfx/track_loop.ogg",
+    "source": "tanks_effects#39 (track_hit_middle-002)",
+    "duration": 0.934,
+    "sample_rate": 44100,
+    "channels": 1,
+    "loop": true,
+    "bytes": 14459
+  }
+]

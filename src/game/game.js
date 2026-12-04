@@ -103,7 +103,8 @@ export class Game {
     // 暂停、升级、结算时模拟冻结
     const anim = playing || this.state === "TITLE" ? real : 0;
     const engineOn = playing && this.player.alive;
-    this.audio.setEngine(engineOn ? Math.abs(this.player.speed) / CFG.player.maxSpeed : 0, engineOn);
+    const steer = this.player.controls ? this.player.controls.steer : 0;
+    this.audio.setEngine(engineOn ? Math.abs(this.player.speed) / CFG.player.maxSpeed : 0, engineOn, engineOn ? steer : 0);
     this.vfx.update(anim, this.camera.camera);
     this.wrecks.update(anim);
     if (this.state === "TITLE") this.camera.orbit(real, this.player);

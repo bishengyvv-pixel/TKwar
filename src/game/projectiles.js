@@ -70,6 +70,9 @@ export class Projectiles {
     g.vfx.muzzleFlash(m, { x: dx, y: 0, z: dz }, 1);
     g.camera.addTrauma(0.18);
     g.sfx("cannon");
+    // 抛壳：每 3 发补一层弹壳落地声，避免 1.4s 一发的节奏太密
+    this.cannonShots = (this.cannonShots || 0) + 1;
+    if (this.cannonShots % 3 === 0) g.sfx("casing");
   }
 
   fireMg(player) {
