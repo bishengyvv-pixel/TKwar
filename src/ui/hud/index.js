@@ -5,6 +5,7 @@ import { buildHudModel, createHudModel } from "./model.js";
 import { createArmorWidget } from "./widgets/armor.js";
 import { createBannerWidget } from "./widgets/banner.js";
 import { createBossWidget } from "./widgets/boss.js";
+import { createCrosshairWidget } from "./widgets/crosshair.js";
 import { createDangerWidget } from "./widgets/danger.js";
 import { createHurtWidget } from "./widgets/hurt.js";
 import { createRadarWidget } from "./widgets/radar.js";
@@ -39,6 +40,7 @@ function elements() {
     bannerMain: $("banner-main"),
     bannerSub: $("banner-sub"),
     cross: $("crosshair"),
+    crossGun: $("crosshair-gun"),
     danger: $("danger"),
     toast: $("toast"),
     hurtLayer: $("hurt-dir")
@@ -64,6 +66,7 @@ export class Hud {
       createBossWidget(this.el),
       createScoreWidget(this.el),
       createReloadWidget(this.el),
+      createCrosshairWidget(this.el),
       this.hurtWidget,
       createDangerWidget(this.el, this.state),
       this.bannerWidget,

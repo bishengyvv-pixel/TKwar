@@ -169,20 +169,20 @@
   }
   .toast.show { opacity: 1; }
 
-  #crosshair { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
-  #crosshair::before {
-    content: ""; position: absolute; left: -13px; top: -13px; width: 20px; height: 20px;
-    border: 3px solid var(--cream); border-radius: 50%;
-    box-shadow: 0 0 0 2px var(--ink), inset 0 0 0 2px var(--ink);
+  /* ---------- 准星：两层纯圆环 ---------- */
+  /* 内层：玩家实时瞄准（屏幕中心），跟视角立即响应 */
+  #crosshair {
+    position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px;
+    border: 2px solid var(--cream); border-radius: 50%; box-shadow: 0 0 0 2px var(--ink);
   }
-  #crosshair b { position: absolute; box-sizing: border-box; background: var(--cream); border: 2px solid var(--ink); }
-  #crosshair .t { left: -3px; top: -27px; width: 6px; height: 11px; }
-  #crosshair .b { left: -3px; top: 16px; width: 6px; height: 11px; }
-  #crosshair .l { left: -27px; top: -3px; width: 11px; height: 6px; }
-  #crosshair .r { left: 16px; top: -3px; width: 11px; height: 6px; }
-  #crosshair .dot { left: -4px; top: -4px; width: 8px; height: 8px; border-radius: 50%; background: var(--orange); }
-  #crosshair.ready .dot { background: var(--red); }
-  #crosshair.ready::before { border-color: var(--yellow); }
+  #crosshair.ready { border-color: var(--yellow); }
+  /* 外层：炮口实际朝向，炮塔转速有限所以会落后；两环重合时开炮 */
+  #crosshair-gun {
+    position: absolute; left: 50%; top: 50%; width: 26px; height: 26px; margin: -13px 0 0 -13px;
+    border: 2px solid var(--cyan); border-radius: 50%; box-shadow: 0 0 0 2px var(--ink);
+    transition: border-color 0.1s;
+  }
+  #crosshair-gun.aligned { border-color: var(--yellow); }
 
   /* ---------- 菜单 ---------- */
   .menu { position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; }
@@ -342,7 +342,8 @@
   <div class="hud-bl"><canvas id="radar" width="168" height="168"></canvas></div>
   <div id="banner" class="banner"><div id="banner-main" class="banner-main"></div><div id="banner-sub" class="banner-sub"></div></div>
   <div id="toast" class="toast"></div>
-  <div id="crosshair"><b class="t"></b><b class="b"></b><b class="l"></b><b class="r"></b><b class="dot"></b></div>
+  <div id="crosshair"></div>
+  <div id="crosshair-gun" class="hidden"></div>
 </div>
 
 <div id="menu-title" class="menu hidden">

@@ -115,6 +115,15 @@ export class ChaseCamera {
     return out;
   }
 
+  // 世界点 → HUD 百分比坐标（0–100，左上为原点），写入 out.x / out.y；点在相机背后返回 false
+  worldToScreen(x, y, z, out) {
+    const v = this._wp || (this._wp = new THREE.Vector3());
+    v.set(x, y, z).project(this.camera);
+    out.x = (v.x * 0.5 + 0.5) * 100;
+    out.y = (0.5 - v.y * 0.5) * 100;
+    return v.z < 1;
+  }
+
   resize(aspect) {
     this.camera.aspect = aspect;
     this.camera.updateProjectionMatrix();

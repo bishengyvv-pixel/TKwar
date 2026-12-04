@@ -1,6 +1,7 @@
 // HUD view-model：把 game 的内部状态压成一组"只读、可直接喂给 widget"的值。
 // 纯函数：不碰 DOM、不碰 canvas，可以在 node 里单测；对象复用，热路径零分配。
 import { CFG } from "../../config.js";
+import { wrapAngle } from "../../core/math.js";
 import { clamp01, formatInt } from "./format.js";
 
 export function createHudModel() {
@@ -13,6 +14,8 @@ export function createHudModel() {
     boss: { visible: false, ratio: 0, name: "" },
     score: { value: 0, text: "0", combo: 0, multiplier: 1, comboRatio: 0, comboText: "×1.00", hiText: "" },
     reload: { progress: 1, ready: true },
+    // 炮口准星：屏幕百分比坐标（0–100）。on=false 时隐藏。
+    gun: { x: 50, y: 50, on: false, aligned: false },
     field: { yaw: 0, x: 0, z: 0, heading: 0 },
     enemies: [],
     pickups: []
@@ -76,6 +79,27 @@ export function buildHudModel(game, out = createHudModel()) {
 
   out.reload.progress = reloadProgress(p);
   out.reload.ready = out.reload.progress >= 1;
+
+  // 炮口准星：沿炮塔朝向取一个与瞄准距离相当的参考点再投影到屏幕。
+  // 炮塔转速有限，这个点会落后于屏幕中心的玩家准星，两者重合成一线时开火最准。
+  if (!out.gun) out.gun = { x: 50, y: 50, on: false, aligned: false };
+  out.gun.on = false;
+  out.gun.aligned = false;
+  const aim = p.aim;
+  const cam = game.camera;
+  if (aim && typeof p.turretYaw === "number" && typeof cam.worldToScreen === "function") {
+    const ax = aim.x - p.pos.x;
+    const az = aim.z - p.pos.z;
+    let gunDist = Math.hypot(ax, az);
+    if (!(gunDist > 4)) gunDist = 26;
+    if (gunDist > 90) gunDist = 90;
+    const gyaw = p.turretYaw;
+    const gx = p.pos.x + Math.sin(gyaw) * gunDist;
+    const gz = p.pos.z + Math.cos(gyaw) * gunDist;
+    const gOn = cam.worldToScreen(gx, CFG.player.aimPlaneY, gz, out.gun);
+    out.gun.on = gOn && out.gun.x > -8 && out.gun.x < 108 && out.gun.y > -8 && out.gun.y < 108;
+    out.gun.aligned = Math.abs(wrapAngle(gyaw - Math.atan2(ax, az))) < 0.05;
+  }
 
   out.field.yaw = game.camera.yaw;
   out.field.x = p.pos.x;

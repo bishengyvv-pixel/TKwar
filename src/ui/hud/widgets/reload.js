@@ -1,4 +1,4 @@
-// 主炮装填环 + 准星就绪态（准星居中由 CSS 负责）。
+// 主炮装填环（准星样式与就绪态由 crosshair.js 负责）。
 import { setClass } from "../dom.js";
 
 const RELOAD_R = 40;
@@ -15,7 +15,6 @@ export function createReloadWidget(el) {
         el.reloadArc.style.strokeDashoffset = String(off);
       }
       setClass(el.reload, "ready", model.reload.ready);
-      setClass(el.cross, "ready", model.reload.ready);
     }
   };
 }
