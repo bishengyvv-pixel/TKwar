@@ -16,7 +16,7 @@ import { Pickups } from "./game/pickups.js";
 import { Director } from "./sim/waves/director.js";
 import { rollChoices, applyUpgrade } from "./game/upgrades.js";
 import { loadSave, writeSave } from "./game/storage.js";
-import { Hud } from "./ui/hud.js";
+import { Hud } from "./ui/hud/index.js";
 import { Menus } from "./ui/menus.js";
 import { runLineup } from "./dev/lineup.js";
 

@@ -1,6 +1,6 @@
 // 菜单：标题、暂停、升级三选一、结算。
 import { UPGRADES, EMERGENCY, levelOf } from "../game/upgrades.js";
-import { formatInt } from "./hud.js";
+import { formatInt } from "./hud/index.js";
 
 function $(id) {
   return document.getElementById(id);

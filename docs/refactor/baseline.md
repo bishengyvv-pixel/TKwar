@@ -56,10 +56,18 @@ npm run golden                # 重建 golden JSON（只在明确要改行为时
 | 阶段 | 内容 | 验证 | 提交 |
 | --- | --- | --- | --- |
 | P0 | 冒烟固化成 `scripts/smoke.mjs`，golden 基线，`?seed=` 可复现种子 | test 36/36；smoke 快照一致；产物 613,736 B | `eb1fb97` |
-| P1 | 抽出 `src/sim/`：`waves/{wave-plan,spawn-point,scheduler,director}`、`score`、`combat/damage`；删除 `game/{director,score,damage}.js` | test 40/40；smoke 快照一致（draw calls 64）；产物 614,133 B（+0.06%） | 见下一次提交 |
-
+| P1 | 抽出 `src/sim/`：`waves/{wave-plan,spawn-point,scheduler,director}`、`score`、`combat/damage`；删除 `game/{director,score,damage}.js` | test 40/40；smoke 快照一致（draw calls 64）；产物 614,133 B（+0.06%） | `1f068cc` |
+| P2 | HUD 拆成 `ui/hud/{model,radar,dom,format,index}` + 10 个 widget；删除 `ui/hud.js` | test 54/54；smoke 快照一致；产物 616,490 B（+0.45%）；游戏内截图逐项核对 | 见本次提交 |
 ### P1 记录
 
 - 波次三件事被拆开：**规格**（`waveSpec`，纯函数）、**出生点**（`spawnPoint`，纯函数）、**节奏**（`SpawnScheduler`，只认注入的 `pickPoint` / `spawn` 回调）。`Director` 退化成把三者接到 `game` 上的薄壳。
 - **顺手修复的 bug**：旧 `director.update` 在出生点 12 次失败时只设 `delayed` 而没出队，导致同一只敌人被刷两次、`remaining` 多算一只。现在兜底分支先 `queue.shift()` 再延后 0.5s 刷出，`tests/scheduler.test.js` 有专门用例锁死这个行为。
 - 新增 4 个调度器测试（正常间隔、同屏上限推迟、兜底不重复、reset），单测从 36 → 40。
+
+### P2 记录
+
+- `Hud.update` 从 210 行降到 **6 行**：只做 `buildHudModel(game, model)` 一次 + 把同一个 model 分发给 10 个 widget。
+- 纯逻辑部分可以单测了：`buildHudModel`（装甲档位、护盾文案、Boss 选取、装填进度、最高分取大）与 `projectRadar`（前/后方向、超范围贴边变暗、Boss 大点、维修包过滤、场地圆、车头角度）。
+- 投影结果用 `createRadarFrame()` 预分配复用，绘制仍是原来的 canvas 调用顺序，所以画面没有变化。
+- 新增 `tests/hud-model.test.js`（6 例）与 `tests/radar.test.js`（8 例），单测 40 → 54。
+- 逐项对照过的界面：装甲条（含低血红色档）、护盾隐藏态、波次/剩余敌人、得分/连击/最高分、装填环、雷达、受伤红边。
