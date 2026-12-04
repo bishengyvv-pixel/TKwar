@@ -6,11 +6,18 @@ import { PALETTE, toonMat, decalMat, outlineMat, ensureOutlineNormals, cyl, setI
 import { mesaGeometry } from "./geometry.js";
 
 export function createLand(root, rng) {
-  const mesaGeo = mesaGeometry();
-  ensureOutlineNormals(mesaGeo);
-  function mesaRing(count, r0, r1, s0, s1, h0, h1, colors, outlineT) {
-    const main = new THREE.InstancedMesh(mesaGeo, toonMat(0xffffff), count);
-    const outline = new THREE.InstancedMesh(mesaGeo, outlineMat(outlineT), count);
+  createMesas(root, rng);
+  createGround(root);
+  createPatches(root, rng);
+  createRoads(root);
+}
+
+function createMesas(root, rng) {
+  const geo = mesaGeometry();
+  ensureOutlineNormals(geo);
+  function ring(count, r0, r1, s0, s1, h0, h1, colors, outlineT) {
+    const main = new THREE.InstancedMesh(geo, toonMat(0xffffff), count);
+    const outline = new THREE.InstancedMesh(geo, outlineMat(outlineT), count);
     outline.instanceMatrix = main.instanceMatrix;
     const color = new THREE.Color();
     for (let i = 0; i < count; i++) {
@@ -30,13 +37,13 @@ export function createLand(root, rng) {
     outline.frustumCulled = false;
     root.add(main, outline);
   }
-  mesaRing(46, 110, 122, 7, 11, 3, 6.5, PALETTE.mesa, 0.2);
-  mesaRing(18, 152, 178, 12, 22, 6, 13, [PALETTE.mesaRings[0]], 0.4);
-  mesaRing(16, 218, 248, 18, 30, 11, 22, [PALETTE.mesaRings[1]], 0.7);
-  mesaRing(14, 292, 332, 25, 40, 16, 34, [PALETTE.mesaRings[2]], 1.0);
+  ring(46, 110, 122, 7, 11, 3, 6.5, PALETTE.mesa, 0.2);
+  ring(18, 152, 178, 12, 22, 6, 13, [PALETTE.mesaRings[0]], 0.4);
+  ring(16, 218, 248, 18, 30, 11, 22, [PALETTE.mesaRings[1]], 0.7);
+  ring(14, 292, 332, 25, 40, 16, 34, [PALETTE.mesaRings[2]], 1.0);
+}
 
-  const A0 = CFG.arena.radius;
-
+function createGround(root) {
   const ground = new THREE.Mesh(new THREE.CircleGeometry(CFG.arena.groundRadius, 72), toonMat(PALETTE.ground));
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
@@ -45,8 +52,9 @@ export function createLand(root, rng) {
   outer.rotation.x = -Math.PI / 2;
   outer.position.y = -0.6;
   root.add(outer);
+}
 
-  // 色块
+function createPatches(root, rng) {
   const patchGeo = cyl(1, 1, 1, 18);
   const patchCount = 46;
   const patches = new THREE.InstancedMesh(patchGeo, decalMat(0xffffff), patchCount);
@@ -63,8 +71,10 @@ export function createLand(root, rng) {
   patches.instanceMatrix.needsUpdate = true;
   patches.instanceColor.needsUpdate = true;
   root.add(patches);
+}
 
-  // 道路：环形 + 十字
+function createRoads(root) {
+  const A0 = CFG.arena.radius;
   const roadMat = decalMat(PALETTE.road);
   const ring = new THREE.Mesh(new THREE.RingGeometry(49, 57, 80), roadMat);
   ring.rotation.x = -Math.PI / 2;
@@ -97,7 +107,6 @@ export function createLand(root, rng) {
   dashes.instanceMatrix.needsUpdate = true;
   root.add(dashes);
 
-  // 场地边界线
   const edge = new THREE.Mesh(new THREE.RingGeometry(A0 - 0.7, A0 + 0.7, 96), decalMat(PALETTE.roadLine));
   edge.rotation.x = -Math.PI / 2;
   edge.position.y = 0.04;

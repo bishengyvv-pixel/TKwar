@@ -31,7 +31,10 @@ function cloneNode(src) {
 
 export class EnemyManager {
   constructor(game) {
+    // 端口工厂仍需要完整的 game 句柄（弹道、计分、特效、相机都在它上面）
     this.game = game;
+    this.player = game.player;
+    this.world = game.world;
     this.list = [];
     this.timers = [];
     this._dead = false;
@@ -143,7 +146,7 @@ export class EnemyManager {
   // ---------- 每帧 ----------
 
   update(dt) {
-    const p = this.game.player;
+    const p = this.player;
     for (let i = this.timers.length - 1; i >= 0; i--) {
       const t = this.timers[i];
       t.t -= dt;
@@ -162,7 +165,7 @@ export class EnemyManager {
       else BRAINS[e.type](e, dt, this._ai);
     }
     contacts(this.list, p, this._combat);
-    separate(this.list, p, this.game.world);
+    separate(this.list, p, this.world);
     if (this._dead) {
       this.list = this.list.filter((e) => e.alive);
       this._dead = false;

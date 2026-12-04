@@ -6,17 +6,12 @@ import { trackBandGeometry } from "./track.js";
 
 const HP = Math.PI / 2;
 
-export function buildBoss() {
-  const E = PALETTE.enemy;
-  const M = PALETTE.tank.metal;
-  const K = PALETTE.tank.track;
-  const root = new THREE.Group();
+function bodyParts(E, M, K) {
   const L = 2.5;
   const R = 0.85;
   const TW = 1.3;
   const TX = 2.75;
   const band = trackBandGeometry(L, R, 0.16, TW);
-
   const b = [];
   for (const s of [-1, 1]) {
     b.push(P(band, K, s * TX, 0, 0));
@@ -47,12 +42,10 @@ export function buildBoss() {
     b.push(P(cyl(0.26, 0.3, 1.2, 8), E.bossDark, x, 3.55, -2.5, -0.25));
     b.push(P(cyl(0.2, 0.2, 0.05, 8), E.bossAccent, x, 4.15, -2.65, -0.25, 0, 0, { glow: true }));
   }
-  const body = buildColored(b, 0.09);
-  root.add(body);
+  return b;
+}
 
-  const turret = new THREE.Group();
-  turret.name = "turret";
-  turret.position.set(0, 0, 0.5);
+function turretParts(E, M, K, turret) {
   const tp = [
     P(cyl(2.05, 2.05, 0.14, 8), E.bossAccent, 0, 2.62, 0),
     P(cyl(1.65, 1.95, 1.1, 8), E.boss, 0, 3.2, 0),
@@ -75,6 +68,22 @@ export function buildBoss() {
     muzzles.push(m);
   }
   turret.add(buildColored(tp, 0.09));
+  return muzzles;
+}
+
+export function buildBoss() {
+  const E = PALETTE.enemy;
+  const M = PALETTE.tank.metal;
+  const K = PALETTE.tank.track;
+  const root = new THREE.Group();
+
+  const body = buildColored(bodyParts(E, M, K), 0.09);
+  root.add(body);
+
+  const turret = new THREE.Group();
+  turret.name = "turret";
+  turret.position.set(0, 0, 0.5);
+  const muzzles = turretParts(E, M, K, turret);
   root.add(turret);
 
   root.userData.radius = CFG.enemies.boss.radius;

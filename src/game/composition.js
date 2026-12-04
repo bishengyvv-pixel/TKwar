@@ -51,6 +51,8 @@ export function createParts(game, canvas) {
   game.menus = new Menus(game);
 
   game.bus = createBus();
+  game.player.projectiles = game.projectiles;
+  game.player.vfx = game.vfx;
   game.state = "TITLE";
   game.phase = null;
   game.wave = 0;

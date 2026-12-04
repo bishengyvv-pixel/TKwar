@@ -172,3 +172,26 @@ npm run golden                # 重建 golden JSON（只在明确要改行为时
 - 新增 `.github/workflows/ci.yml`：push/PR 上跑 npm ci → lint → test → build → smoke（ubuntu 自带 Chrome，`CHROME_PATH=/usr/bin/google-chrome`）。
 - 顺手清掉两处未使用声明（models/kamikaze.js 的 `HP`、sim/player/combat.js 的 `P` 与 CFG import），lint 0 error 0 warning。
 - 验证：`npm run lint` 通过；`npm test` 106/106；`npm run build` 620,865 B；`npm run smoke -- --no-build` 与基线一致。
+
+### P9b 记录
+
+目标：把最大的工厂函数拆到 ≤60 行（计划验收指标之一），拆法只做函数切分，不改任何数值/顺序。
+
+| 函数 | 拆前 | 拆后 | 拆法 |
+| --- | --- | --- | --- |
+| `models/tank.js buildTank` | 142 | 25 | `hullParts` / `turretParts` / `gunParts` / `buildTracks`（履带与轮子驱动单独成函数，返回 `setDrive`） |
+| `env/props.js createProps` | 126 | 42 | `createPlacer` / `placeRocks` / `placeDestructibles` / `placeBands` |
+| `env/land.js createLand` | 99 | 6 | `createMesas` / `createGround` / `createPatches` / `createRoads` |
+| `env/sky.js createSky` | 83 | 6 | `createDome` / `createSun` / `cloudPuffs` / `createClouds` |
+| `core/input.js constructor` | 101 | 25 | `_bindKeyboard` / `_bindMouse` / `_bindPage` / `_listen` |
+| `dev/lineup.js runLineup` | 76 | 12 | `createStage` / `buildModels` / `placeModels` / `bindResize` / `startLoop` |
+| `models/boss.js buildBoss` | 75 | 18 | `bodyParts` / `turretParts` |
+| `enemies/view.js render` | 68 | 22 | `_syncFlash` / `_renderDrone` / `_renderVehicle` / `_renderMortar` / `_renderBoss` |
+| `hud/widgets/radar.js draw` | 78 | 18 | `drawArena` / `drawPickups` / `drawBlips` / `drawOverlay` |
+
+配套的依赖收敛：撤销了各管理器对 `game.*` 的热路径直取——`Player` 只保留 `camera/projectiles/vfx`，`Enemies` 只保留 `player/world`，`Projectiles` 只保留 `vfx/world`，`Pickups` 只保留 `player`，`Menus` 只保留 `save/player/choose`，`Director` 只保留 `enemies/player/world`；`player.projectiles` 与 `player.vfx` 在组合根里回填。
+端口工厂（`_makeAi` / `_makeCombat` / `_makeCtx`）仍持有完整 `game` 句柄，因为要转发 `sfx/hurtPlayer/trauma/弹道` 等命令；这是本轮有意保留的耦合点，`this.game.*` 从 44 处降到 17 处，全部集中在三个端口工厂里。
+
+验证：`npm run lint` 通过；`npm test` 106/106；`npm run build` 622,422 B（相对 613,736 基线 +1.4%，在 ±5% 内）；`npm run smoke` 与基线逐字段一致（draw calls 64、tris 66,340）；标题页与 `?lineup` 截图与拆分前一致。
+
+指标：文件 103 个、最大 209 行（全 ≤220）；函数最大 57 行（全 ≤60）；`main.js` 5 行；测试 16 个文件 106 例。

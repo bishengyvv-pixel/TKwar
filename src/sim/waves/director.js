@@ -6,7 +6,9 @@ import { SpawnScheduler } from "./scheduler.js";
 
 export class Director {
   constructor(game, rng) {
-    this.game = game;
+    this.enemies = game.enemies;
+    this.player = game.player;
+    this.world = game.world;
     this.rng = rng;
     this.wave = 0;
     this.scheduler = new SpawnScheduler();
@@ -22,7 +24,7 @@ export class Director {
 
   // 未刷出 + 兜底中 + 场上存活
   get remaining() {
-    return this.scheduler.pending + this.game.enemies.aliveCount;
+    return this.scheduler.pending + this.enemies.aliveCount;
   }
 
   startWave(n) {
@@ -32,9 +34,9 @@ export class Director {
 
   update(dt) {
     this.scheduler.update(dt, {
-      aliveCount: this.game.enemies.aliveCount,
-      pickPoint: () => spawnPoint(this.game.player.pos, this.rng, this.game.world.alive),
-      spawn: (type, x, z) => this.game.enemies.spawn(type, x, z, this.wave)
+      aliveCount: this.enemies.aliveCount,
+      pickPoint: () => spawnPoint(this.player.pos, this.rng, this.world.alive),
+      spawn: (type, x, z) => this.enemies.spawn(type, x, z, this.wave)
     });
   }
 

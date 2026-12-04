@@ -14,7 +14,9 @@ const P = CFG.player;
 
 export class Player {
   constructor(game) {
-    this.game = game;
+    this.camera = game.camera;
+    this.projectiles = null;
+    this.vfx = null;
     this.model = buildTank();
     this.drive = new Drive();
     this.combat = new Combat(makePlayerStats);
@@ -24,8 +26,8 @@ export class Player {
     this.dustTimer = 0;
     // 开火动作只建一次，避免每帧分配闭包
     this._actions = {
-      cannon: () => this.game.projectiles.fireCannon(this),
-      mg: () => this.game.projectiles.fireMg(this)
+      cannon: () => this.projectiles.fireCannon(this),
+      mg: () => this.projectiles.fireMg(this)
     };
     this.reset();
   }
@@ -95,11 +97,11 @@ export class Player {
     const maxF = d.step(dt, controls, c.stats, world);
 
     // ---- 炮塔 ----
-    if (c.alive) d.aimTurret(dt, this.game.camera, input.aim.ndcX, input.aim.ndcY, c.stats);
+    if (c.alive) d.aimTurret(dt, this.camera, input.aim.ndcX, input.aim.ndcY, c.stats);
 
     // ---- 武器 ----
     w.tick(dt);
-    if (c.alive && this.game.projectiles) w.fire(c.stats, input, this._actions);
+    if (c.alive && this.projectiles) w.fire(c.stats, input, this._actions);
 
     // ---- 护盾充能与受伤闪白 ----
     c.update(dt);
@@ -110,7 +112,7 @@ export class Player {
     this.sync();
 
     // ---- 履带印与扬尘 ----
-    const vfx = this.game.vfx;
+    const vfx = this.vfx;
     if (vfx && Math.abs(d.speed) > 1.5) {
       this.dustTimer -= dt;
       if (this.dustTimer <= 0) {

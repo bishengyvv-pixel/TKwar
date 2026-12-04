@@ -7,6 +7,7 @@ const MAX = 8;
 export class Pickups {
   constructor(game) {
     this.game = game;
+    this.player = game.player;
     this.items = [];
     for (let i = 0; i < MAX; i++) {
       const model = buildPickup();
@@ -19,7 +20,7 @@ export class Pickups {
   // 敌人死亡时按概率掉落；Boss 必掉 2 个
   dropFrom(e) {
     const P = CFG.pickup;
-    const p = this.game.player;
+    const p = this.player;
     let n = 0;
     if (e.type === "boss") {
       n = P.bossDrops;

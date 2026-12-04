@@ -7,25 +7,13 @@ import {
 import { stadiumPath, trackBandGeometry, wheelGeometry } from "./track.js";
 
 const HP = Math.PI / 2;
+const L = 1.45;
+const R = 0.45;
+const TW = 0.5;
+const TX = 0.98;
 
-export function buildTank() {
-  const T = PALETTE.tank;
-  const root = new THREE.Group();
-  const hull = new THREE.Group();
-  const turret = new THREE.Group();
-  const gun = new THREE.Group();
-  root.add(hull);
-  root.add(turret);
-  turret.add(gun);
-  turret.position.set(0, 0, 0.1);
-  gun.position.set(0, CFG.player.muzzleY, 0.9);
-
-  const L = 1.45;
-  const R = 0.45;
-  const TW = 0.5;
-  const TX = 0.98;
+function hullParts(T) {
   const band = trackBandGeometry(L, R, 0.09, TW);
-
   const h = [];
   for (const s of [-1, 1]) {
     h.push(P(band, T.track, s * TX, 0, 0));
@@ -51,8 +39,10 @@ export function buildTank() {
   h.push(P(box(0.5, 0.24, 0.9), T.bodyDark, -0.85, 1.32, -0.35));
   h.push(P(box(0.52, 0.05, 0.92), T.accent, -0.85, 1.46, -0.35));
   for (let i = 0; i < 3; i++) h.push(P(box(0.16, 0.07, 0.34), T.track, 0.82, 1.235, -0.75 + i * 0.4));
-  hull.add(buildColored(h));
+  return h;
+}
 
+function turretParts(T) {
   const t = [];
   t.push(P(cyl(0.95, 0.95, 0.08, 12), T.track, 0, 1.24, 0));
   t.push(P(cyl(0.72, 0.88, 0.52, 10), T.turret, 0, 1.52, 0));
@@ -78,8 +68,10 @@ export function buildTank() {
       t.push(P(cyl(0.055, 0.055, 0.24, 6), T.track, s * 0.84, 1.5, 0.3 + i * 0.17, HP - 0.4, 0, -s * 0.7));
     }
   }
-  turret.add(buildColored(t));
+  return t;
+}
 
+function gunParts(T) {
   const g = [];
   g.push(P(cyl(0.16, 0.16, 0.5, 10), T.bodyDark, 0, 0, 0.2, HP));
   g.push(P(cyl(0.095, 0.11, 2.0, 10), T.metal, 0, 0, 1.3, HP));
@@ -87,13 +79,11 @@ export function buildTank() {
   g.push(P(cyl(0.16, 0.16, 0.36, 8), T.track, 0, 0, 2.42, HP));
   g.push(P(box(0.36, 0.1, 0.08), T.metal, 0, 0, 2.35));
   g.push(P(box(0.36, 0.1, 0.08), T.metal, 0, 0, 2.49));
-  gun.add(buildColored(g));
+  return g;
+}
 
-  const muzzle = new THREE.Object3D();
-  muzzle.position.set(0, 0, 2.62);
-  gun.add(muzzle);
-
-  // 履带板：沿跑道形路径循环移动
+// 履带板沿跑道形路径循环移动；负重轮按累计距离自转。返回 setDrive(dist)。
+function buildTracks(hull, T) {
   const path = stadiumPath(L, R + 0.02, R);
   const perTrack = Math.floor(path.total / 0.2);
   const spacing = path.total / perTrack;
@@ -102,7 +92,6 @@ export function buildTank() {
   links.receiveShadow = true;
   hull.add(links);
 
-  // 负重轮、主动轮、诱导轮
   const slots = [];
   for (const s of [-1, 1]) {
     for (const z of [-0.96, -0.48, 0, 0.48, 0.96]) slots.push({ x: s * TX, y: 0.34, z, r: 0.25 });
@@ -120,7 +109,6 @@ export function buildTank() {
   const e = new THREE.Euler();
   const p3 = new THREE.Vector3();
   const s3 = new THREE.Vector3();
-  // dist：累计行驶距离（前进为正）
   function setDrive(dist) {
     let i = 0;
     for (const s of [-1, 1]) {
@@ -145,6 +133,30 @@ export function buildTank() {
     wheels.main.instanceMatrix.needsUpdate = true;
   }
   setDrive(0);
+  return setDrive;
+}
+
+export function buildTank() {
+  const T = PALETTE.tank;
+  const root = new THREE.Group();
+  const hull = new THREE.Group();
+  const turret = new THREE.Group();
+  const gun = new THREE.Group();
+  root.add(hull);
+  root.add(turret);
+  turret.add(gun);
+  turret.position.set(0, 0, 0.1);
+  gun.position.set(0, CFG.player.muzzleY, 0.9);
+
+  hull.add(buildColored(hullParts(T)));
+  turret.add(buildColored(turretParts(T)));
+  gun.add(buildColored(gunParts(T)));
+
+  const muzzle = new THREE.Object3D();
+  muzzle.position.set(0, 0, 2.62);
+  gun.add(muzzle);
+
+  const setDrive = buildTracks(hull, T);
 
   root.userData.radius = CFG.player.radius;
   root.userData.height = 2.2;

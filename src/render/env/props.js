@@ -6,16 +6,17 @@ import { TAU } from "../../core/math.js";
 import { PALETTE, toonMat, instancedWithOutline, setInstance, hideInstance, box, cyl } from "../toon.js";
 import { rockClusterGeometry, cactusGeometry, crateGeometry, barrelGeometry } from "./geometry.js";
 
-export function createProps(root, rng) {
-  const placed = [];
-  function onRoad(x, z, r) {
-    const d = Math.hypot(x, z);
-    if (Math.abs(d - 53) < 4 + r) return true;
-    if (Math.abs(x) < 3.5 + r && d < 96) return true;
-    if (Math.abs(z) < 3.5 + r && d < 96) return true;
-    return false;
-  }
-  function tryPlace(r, gap) {
+function onRoad(x, z, r) {
+  const d = Math.hypot(x, z);
+  if (Math.abs(d - 53) < 4 + r) return true;
+  if (Math.abs(x) < 3.5 + r && d < 96) return true;
+  if (Math.abs(z) < 3.5 + r && d < 96) return true;
+  return false;
+}
+
+// 返回 tryPlace(r, gap)：随机撒点，避开道路、出生区与已放道具；失败返回 null。
+function createPlacer(rng, placed) {
+  return function tryPlace(r, gap) {
     for (let k = 0; k < 60; k++) {
       const a = rng.range(0, TAU);
       const d = Math.sqrt(rng.next()) * 88;
@@ -35,37 +36,38 @@ export function createProps(root, rng) {
       return { x, z };
     }
     return null;
-  }
+  };
+}
 
-  const obstacles = [];
+// 岩石：三种合并好的石簇造型，每组一个实例
+function placeRocks(root, rng, tryPlace, obstacles) {
   const A = CFG.arena;
-
-  // 岩石：三种合并好的石簇造型，每组一个实例
-  const rockVariants = [rockClusterGeometry(11), rockClusterGeometry(23), rockClusterGeometry(37)];
-  const rockDefs = [[], [], []];
+  const variants = [rockClusterGeometry(11), rockClusterGeometry(23), rockClusterGeometry(37)];
+  const defs = [[], [], []];
   for (let i = 0; i < A.rocks; i++) {
     const r = rng.range(A.rockMin, A.rockMax);
     const pos = tryPlace(r, 5);
     if (!pos) continue;
-    const v = i % 3;
     obstacles.push({ kind: "rock", index: -1, x: pos.x, z: pos.z, r, alive: true, indestructible: true });
-    rockDefs[v].push({ x: pos.x, z: pos.z, ry: rng.range(0, TAU), s: r * 0.9, light: rng.range(-0.04, 0.04) });
+    defs[i % 3].push({ x: pos.x, z: pos.z, ry: rng.range(0, TAU), s: r * 0.9, light: rng.range(-0.04, 0.04) });
   }
-  const rockColor = new THREE.Color();
-  rockVariants.forEach((geo, v) => {
-    const defs = rockDefs[v];
-    const inst = instancedWithOutline(geo, toonMat(0xffffff), defs.length, CFG.render.outline * 2);
-    defs.forEach((d, i) => {
+  const color = new THREE.Color();
+  variants.forEach((geo, v) => {
+    const inst = instancedWithOutline(geo, toonMat(0xffffff), defs[v].length, CFG.render.outline * 2);
+    defs[v].forEach((d, i) => {
       setInstance(inst.main, i, d.x, 0, d.z, 0, d.ry, 0, d.s, d.s, d.s);
-      rockColor.setHex(PALETTE.rock).offsetHSL(0, 0, d.light);
-      inst.main.setColorAt(i, rockColor);
+      color.setHex(PALETTE.rock).offsetHSL(0, 0, d.light);
+      inst.main.setColorAt(i, color);
     });
     inst.main.instanceMatrix.needsUpdate = true;
     if (inst.main.instanceColor) inst.main.instanceColor.needsUpdate = true;
     root.add(inst.main, inst.outline);
   });
+}
 
-  // 可摧毁道具：仙人掌、木箱、油桶
+// 可摧毁道具：仙人掌、木箱、油桶
+function placeDestructibles(root, rng, tryPlace, obstacles) {
+  const A = CFG.arena;
   function makeProps(kind, count, radius, geo, material, outlineT, scaleFn) {
     const defs = [];
     for (let i = 0; i < count; i++) {
@@ -80,34 +82,48 @@ export function createProps(root, rng) {
     defs.forEach((d, i) => obstacles.push({ kind, index: i, x: d.x, z: d.z, r: radius, alive: true, indestructible: false }));
     return { inst, defs };
   }
-  const cacti = makeProps("cactus", A.cacti, A.cactusRadius, cactusGeometry(), toonMat(PALETTE.cactus), CFG.render.outline, () => rng.range(0.8, 1.25));
-  const crates = makeProps("crate", A.crates, A.crateRadius, crateGeometry(), toonMat(PALETTE.crate), CFG.render.outline, () => 1);
-  const barrels = makeProps("barrel", A.barrels, A.barrelRadius, barrelGeometry(), toonMat(PALETTE.barrel), CFG.render.outline, () => 1);
-  const propSets = { cactus: cacti, crate: crates, barrel: barrels };
+  return {
+    cactus: makeProps("cactus", A.cacti, A.cactusRadius, cactusGeometry(), toonMat(PALETTE.cactus), CFG.render.outline, () => rng.range(0.8, 1.25)),
+    crate: makeProps("crate", A.crates, A.crateRadius, crateGeometry(), toonMat(PALETTE.crate), CFG.render.outline, () => 1),
+    barrel: makeProps("barrel", A.barrels, A.barrelRadius, barrelGeometry(), toonMat(PALETTE.barrel), CFG.render.outline, () => 1)
+  };
+}
 
-  // 油桶的浅色腰带与木箱的深色边框用第二个实例层表现
-  const barrelBands = instancedWithOutline(mergeGeometries([
+// 油桶的浅色腰带与木箱的深色边框用第二个实例层表现
+function placeBands(root, propSets) {
+  const barrelGeometryBands = mergeGeometries([
     cyl(0.64, 0.64, 0.16, 12).toNonIndexed().translate(0, 0.4, 0),
     cyl(0.64, 0.64, 0.16, 12).toNonIndexed().translate(0, -0.4, 0)
-  ], false), toonMat(PALETTE.barrelBand), barrels.defs.length, 0);
+  ], false);
+  const barrelBands = instancedWithOutline(barrelGeometryBands, toonMat(PALETTE.barrelBand), propSets.barrel.defs.length, 0);
   barrelBands.outline.visible = false;
-  barrels.defs.forEach((d, i) => setInstance(barrelBands.main, i, d.x, 0.75, d.z, 0, d.ry, 0, 1, 1, 1));
+  propSets.barrel.defs.forEach((d, i) => setInstance(barrelBands.main, i, d.x, 0.75, d.z, 0, d.ry, 0, 1, 1, 1));
   barrelBands.main.instanceMatrix.needsUpdate = true;
   root.add(barrelBands.main);
-  const crateBands = instancedWithOutline(mergeGeometries([
+
+  const crateGeometryBands = mergeGeometries([
     box(1.62, 0.22, 1.62).toNonIndexed().translate(0, 0.45, 0),
     box(1.62, 0.22, 1.62).toNonIndexed().translate(0, -0.45, 0)
-  ], false), toonMat(PALETTE.crateDark), crates.defs.length, 0);
+  ], false);
+  const crateBands = instancedWithOutline(crateGeometryBands, toonMat(PALETTE.crateDark), propSets.crate.defs.length, 0);
   crateBands.outline.visible = false;
-  crates.defs.forEach((d, i) => setInstance(crateBands.main, i, d.x, 0.75, d.z, 0, d.ry, 0, 1, 1, 1));
+  propSets.crate.defs.forEach((d, i) => setInstance(crateBands.main, i, d.x, 0.75, d.z, 0, d.ry, 0, 1, 1, 1));
   crateBands.main.instanceMatrix.needsUpdate = true;
   root.add(crateBands.main);
+  return { barrelBands, crateBands };
+}
+
+export function createProps(root, rng) {
+  const obstacles = [];
+  const tryPlace = createPlacer(rng, []);
+  placeRocks(root, rng, tryPlace, obstacles);
+  const propSets = placeDestructibles(root, rng, tryPlace, obstacles);
+  const { barrelBands, crateBands } = placeBands(root, propSets);
 
   function destroyProp(o) {
     if (!o || !o.alive || o.indestructible) return false;
     o.alive = false;
-    const set = propSets[o.kind];
-    hideInstance(set.inst.main, o.index);
+    hideInstance(propSets[o.kind].inst.main, o.index);
     if (o.kind === "barrel") hideInstance(barrelBands.main, o.index);
     if (o.kind === "crate") hideInstance(crateBands.main, o.index);
     return true;
@@ -123,9 +139,7 @@ export function createProps(root, rng) {
       if (o.kind === "barrel") setInstance(barrelBands.main, o.index, d.x, 0.75, d.z, 0, d.ry, 0, 1, 1, 1);
       if (o.kind === "crate") setInstance(crateBands.main, o.index, d.x, 0.75, d.z, 0, d.ry, 0, 1, 1, 1);
     }
-    for (const k of ["crate", "barrel"]) {
-      propSets[k].inst.main.instanceMatrix.needsUpdate = true;
-    }
+    for (const k of ["crate", "barrel"]) propSets[k].inst.main.instanceMatrix.needsUpdate = true;
     crateBands.main.instanceMatrix.needsUpdate = true;
     barrelBands.main.instanceMatrix.needsUpdate = true;
   }

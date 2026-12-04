@@ -15,7 +15,9 @@ function formatTime(sec) {
 
 export class Menus {
   constructor(game) {
-    this.game = game;
+    this.save = game.save;
+    this.player = game.player;
+    this.choose = (id) => game.chooseUpgrade(id);
     this.els = {
       title: $("menu-title"),
       pause: $("menu-pause"),
@@ -68,7 +70,7 @@ export class Menus {
   }
 
   showTitle() {
-    const s = this.game.save;
+    const s = this.save;
     this.titleHi.textContent = s.highScore > 0
       ? "最高分 " + formatInt(s.highScore) + " · 最好成绩 第 " + s.bestWave + " 波"
       : "还没有记录，来打第一仗";
@@ -76,7 +78,7 @@ export class Menus {
   }
 
   showUpgrade(choices) {
-    const levels = this.game.player.levels;
+    const levels = this.player.levels;
     this.cards.textContent = "";
     for (let i = 0; i < choices.length; i++) {
       const id = choices[i];
@@ -103,7 +105,7 @@ export class Menus {
       desc.className = "card-desc";
       desc.textContent = emergency ? def.describe() : def.describe(lv + 1);
       card.append(key, icon, name, level, desc);
-      card.addEventListener("click", () => this.game.chooseUpgrade(id));
+      card.addEventListener("click", () => this.choose(id));
       this.cards.appendChild(card);
     }
     this.show("upgrade");

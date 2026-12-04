@@ -14,6 +14,8 @@ const _v = new THREE.Vector3();
 export class Projectiles {
   constructor(game) {
     this.game = game;
+    this.vfx = game.vfx;
+    this.world = game.world;
     this.shells = [];
     this.bullets = [];
     this.mortars = [];
@@ -152,7 +154,7 @@ export class Projectiles {
 
   update(dt) {
     const ctx = this._ctx;
-    const vfx = this.game.vfx;
+    const vfx = this.vfx;
 
     for (let i = this.shells.length - 1; i >= 0; i--) {
       const s = this.shells[i];
@@ -179,7 +181,7 @@ export class Projectiles {
       if (p.t > 0) continue;
       this.pending.splice(i, 1);
       const o = p.obstacle;
-      if (o.alive && this.game.world.damageProp(o)) this._barrelBlast(o.x, o.z);
+      if (o.alive && this.world.damageProp(o)) this._barrelBlast(o.x, o.z);
     }
 
     this.view.renderShells(this.shells);

@@ -21,6 +21,13 @@ export class Input {
     this.lastPointer = -1e9;
     this.onBlur = null;
 
+    this._bindKeyboard();
+    this._bindMouse();
+    this._bindPage();
+    this._listen();
+  }
+
+  _bindKeyboard() {
     this._onKeyDown = (e) => {
       if (BLOCK.has(e.code)) e.preventDefault();
       if (e.repeat) return;
@@ -30,6 +37,18 @@ export class Input {
     this._onKeyUp = (e) => {
       this.keys.delete(e.code);
     };
+    this._onGesture = (e) => {
+      // 按住按键时的自动重复不算新的操作，否则一直按住方向键会让真正的失焦被当成抖动
+      if (e && e.type === "keydown") {
+        if (e.repeat) return;
+      } else {
+        this.lastPointer = performance.now();
+      }
+      this.lastGesture = performance.now();
+    };
+  }
+
+  _bindMouse() {
     this._onMouseMove = (e) => {
       this._setMouse(e.clientX, e.clientY);
       // 鼠标位移转视角。指针锁定时 movementX/Y 不受窗口边界限制；
@@ -61,15 +80,9 @@ export class Input {
     this._onContext = (e) => {
       e.preventDefault();
     };
-    this._onGesture = (e) => {
-      // 按住按键时的自动重复不算新的操作，否则一直按住方向键会让真正的失焦被当成抖动
-      if (e && e.type === "keydown") {
-        if (e.repeat) return;
-      } else {
-        this.lastPointer = performance.now();
-      }
-      this.lastGesture = performance.now();
-    };
+  }
+
+  _bindPage() {
     this._onBlur = () => {
       // 页面内点击或按键后，外壳可能立刻补发一次窗口失焦；
       // 距最近一次页面内操作 200 毫秒内的失焦视为抖动，不清空按键也不触发暂停
@@ -90,13 +103,15 @@ export class Input {
         if (performance.now() - this.lastPointer >= 200 && this.onLockLost) this.onLockLost();
       }
     };
+  }
 
+  _listen() {
     window.addEventListener("keydown", this._onKeyDown);
     window.addEventListener("keyup", this._onKeyUp);
     window.addEventListener("mousemove", this._onMouseMove);
-    canvas.addEventListener("mousedown", this._onMouseDown);
+    this.canvas.addEventListener("mousedown", this._onMouseDown);
     window.addEventListener("mouseup", this._onMouseUp);
-    canvas.addEventListener("contextmenu", this._onContext);
+    this.canvas.addEventListener("contextmenu", this._onContext);
     window.addEventListener("blur", this._onBlur);
     window.addEventListener("pointerdown", this._onGesture, true);
     window.addEventListener("keydown", this._onGesture, true);

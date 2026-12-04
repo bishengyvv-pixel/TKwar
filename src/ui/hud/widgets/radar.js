@@ -19,27 +19,15 @@ export function createRadarWidget(el) {
   };
 }
 
-function draw(c, f) {
-  const R = RADAR_R;
-  c.clearRect(0, 0, RADAR_SIZE, RADAR_SIZE);
-  c.save();
-  c.translate(RADAR_SIZE / 2, RADAR_SIZE / 2);
-  c.beginPath();
-  c.arc(0, 0, R, 0, TAU);
-  c.fillStyle = "rgba(26,20,48,0.74)";
-  c.fill();
-  c.save();
-  c.clip();
-  c.rotate(f.yaw);
-
-  // 场地边界
+function drawArena(c, f) {
   c.beginPath();
   c.arc(f.arena.x, f.arena.y, f.arena.r, 0, TAU);
   c.strokeStyle = "rgba(255,210,63,0.7)";
   c.lineWidth = 2.5;
   c.stroke();
+}
 
-  // 维修包
+function drawPickups(c, f) {
   c.fillStyle = "#7dff9a";
   c.strokeStyle = "#1a1430";
   c.lineWidth = 1.5;
@@ -51,8 +39,9 @@ function draw(c, f) {
     c.fill();
     c.stroke();
   }
+}
 
-  // 敌人
+function drawBlips(c, f) {
   for (let i = 0; i < f.blipCount; i++) {
     const b = f.blips[i];
     c.beginPath();
@@ -65,16 +54,16 @@ function draw(c, f) {
     c.stroke();
   }
   c.globalAlpha = 1;
-  c.restore();
+}
 
-  // 距离环
+// 距离环、车头箭头（相对镜头朝向，镜头正前方为上）与雷达外框
+function drawOverlay(c, f, R) {
   c.beginPath();
   c.arc(0, 0, R * 0.5, 0, TAU);
   c.strokeStyle = "rgba(255,241,214,0.22)";
   c.lineWidth = 1.5;
   c.stroke();
 
-  // 车头箭头：相对镜头朝向，镜头正前方为上
   c.save();
   c.rotate(f.heading);
   c.beginPath();
@@ -95,5 +84,24 @@ function draw(c, f) {
   c.lineWidth = 5;
   c.strokeStyle = "#1a1430";
   c.stroke();
+}
+
+function draw(c, f) {
+  const R = RADAR_R;
+  c.clearRect(0, 0, RADAR_SIZE, RADAR_SIZE);
+  c.save();
+  c.translate(RADAR_SIZE / 2, RADAR_SIZE / 2);
+  c.beginPath();
+  c.arc(0, 0, R, 0, TAU);
+  c.fillStyle = "rgba(26,20,48,0.74)";
+  c.fill();
+  c.save();
+  c.clip();
+  c.rotate(f.yaw);
+  drawArena(c, f);
+  drawPickups(c, f);
+  drawBlips(c, f);
+  c.restore();
+  drawOverlay(c, f, R);
   c.restore();
 }
