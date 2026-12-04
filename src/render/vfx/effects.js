@@ -99,22 +99,55 @@ export const effects = {
     this.scorch.put(x, 0.07, z, rand(0, 6.28), 1.5 * size, 1.5 * size * rand(0.8, 1.15));
   },
 
-  // 载具报废：沿车身轮廓一圈黄白火苗（车体形状不动，只染色与燃烧）
+  // 载具报废：橙色圆形火光一片片往上冒（每 0.12s 调一次，叠成火柱）
   deathFlame(pos, radius = 1.6) {
-    const base = (pos.y || 0) + 0.1;
-    const n = 12;
-    for (let i = 0; i < n; i++) {
-      const a = (i / n) * Math.PI * 2 + rand(-0.1, 0.1);
-      const d = radius * rand(0.95, 1.15);
-      const x = pos.x + Math.cos(a) * d;
-      const z = pos.z + Math.sin(a) * d;
-      const hex = i % 3 === 0 ? 0xfff0b8 : i % 2 ? 0xffc63a : 0xff9f1c;
-      this._puff(
-        hex, x, base + rand(0, 0.9) * radius * 0.55, z,
-        Math.cos(a) * rand(0.1, 0.35), rand(1.6, 2.6), Math.sin(a) * rand(0.1, 0.35),
-        radius * rand(0.09, 0.14), radius * rand(0.18, 0.26), rand(0.26, 0.36), 1.2, 2.0, true
-      );
+    const x = pos.x;
+    const z = pos.z;
+    const y0 = (pos.y || 0) + 0.2;
+    const fire = this.fireSprites;
+    if (!fire) return;
+
+    // 底部大光斑：让残骸被火光笼罩
+    const glow = fire.spawn(0xff9a2a, 0.32);
+    if (glow) {
+      glow.x = x; glow.y = y0 + 0.35; glow.z = z;
+      glow.vx = rand(-0.06, 0.06); glow.vz = rand(-0.06, 0.06); glow.vy = 0.35;
+      glow.s0 = radius * 1.25; glow.s1 = radius * 1.6; glow.ttl = 0.42; glow.drag = 1.0;
     }
+    // 两片上升的火球：圆形贴图、从亮黄到橙，竖直往上升
+    const hexes = [0xffd76a, 0xffb02e, 0xff8a20];
+    for (let i = 0; i < 2; i++) {
+      const p = fire.spawn(hexes[i % 3], 0.9);
+      if (!p) break;
+      p.x = x + rand(-0.3, 0.3) * radius;
+      p.y = y0 + rand(0.55, 0.85) * radius;
+      p.z = z + rand(-0.3, 0.3) * radius;
+      p.vx = rand(-0.2, 0.2);
+      p.vz = rand(-0.2, 0.2);
+      p.vy = rand(1.7, 2.5);
+      p.s0 = radius * rand(0.42, 0.55);
+      p.s1 = radius * rand(0.66, 0.84);
+      p.ttl = rand(0.55, 0.75);
+      p.drag = 0.45;
+    }
+  },
+
+  // 残骸烟团：深灰圆形贴图，一团一团慢慢升空
+  deathSmoke(pos, radius = 1.6) {
+    const smoke = this.smokeSprites;
+    if (!smoke) return;
+    const p = smoke.spawn(Math.random() < 0.5 ? 0x4d4e58 : 0x60616b, 0.34);
+    if (!p) return;
+    p.x = pos.x + rand(-0.3, 0.3) * radius;
+    p.y = (pos.y || 0) + rand(1.0, 1.4) * radius;
+    p.z = pos.z + rand(-0.3, 0.3) * radius;
+    p.vx = rand(-0.35, 0.35);
+    p.vz = rand(-0.35, 0.35);
+    p.vy = rand(0.9, 1.4);
+    p.s0 = radius * rand(0.4, 0.54);
+    p.s1 = radius * rand(0.85, 1.1);
+    p.ttl = rand(1.3, 1.8);
+    p.drag = 0.2;
   },
 
   // 履带扬尘：从车尾向后的两团尘土

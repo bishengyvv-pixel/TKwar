@@ -14,7 +14,11 @@ function makeModel(mat) {
 
 function makeVfx() {
   const calls = [];
-  return { calls, deathFlame: (pos, r) => calls.push({ pos, r }) };
+  return {
+    calls,
+    deathFlame: (pos, r) => calls.push({ pos, r }),
+    deathSmoke: (pos, r) => calls.push({ pos, r, smoke: true })
+  };
 }
 
 test("WreckView：换黑灰材质，形状与层级不变", () => {
@@ -69,6 +73,18 @@ test("WreckView：玩家车体不摘除，clear 后材质恢复且仍在场景�
   assert.equal(parent.children.includes(model), true, "clear 也不摘除");
   assert.equal(mesh.material, mat, "材质恢复");
   assert.equal(view.items.length, 0);
+});
+
+test("WreckView：报废期间同时喷火与冒烟", () => {
+  const { model } = makeModel(new THREE.MeshToonMaterial());
+  const vfx = makeVfx();
+  const view = new WreckView(new THREE.Scene(), vfx);
+  view.wreck(model, { radius: 2, hold: 2, burn: 0.6 });
+  for (let i = 0; i < 30; i++) view.update(1 / 60);
+  const fire = vfx.calls.filter((c) => !c.smoke).length;
+  const smoke = vfx.calls.filter((c) => c.smoke).length;
+  assert.ok(fire > 0, "应有火光");
+  assert.ok(smoke > 0, "应有烟团");
 });
 
 test("WreckView：同一个模型重复 wreck 只登记一次", () => {

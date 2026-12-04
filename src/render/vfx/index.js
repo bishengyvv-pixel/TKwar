@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { PALETTE, toonMat, glowMat, decalMat, flat } from "../toon.js";
 import { Layer, Decals } from "./layer.js";
+import { SpriteLayer } from "./sprites.js";
 import { Floaters } from "./floaters.js";
 import { effects } from "./effects.js";
 
@@ -20,6 +21,10 @@ export class Vfx {
     const ringGeo = new THREE.RingGeometry(0.8, 1, 32);
     ringGeo.rotateX(-Math.PI / 2);
     this.rings = new Layer(ringGeo, glowMat(0xffffff), 40).addTo(scene);
+
+    // 载具残骸的火光与烟：圆形软边贴图，持续上飘
+    this.fireSprites = new SpriteLayer(96).addTo(scene);
+    this.smokeSprites = new SpriteLayer(128, {}).addTo(scene);
 
     // 履带印：两条并排的短带
     const strip = new THREE.PlaneGeometry(0.5, 0.75);
@@ -44,6 +49,8 @@ export class Vfx {
     this.sparks.update(dt);
     this.chunks.update(dt);
     this.rings.update(dt);
+    this.fireSprites.update(dt, camera);
+    this.smokeSprites.update(dt, camera);
     this.floaters.update(dt, camera);
   }
 
@@ -54,6 +61,8 @@ export class Vfx {
     this.sparks.clear();
     this.chunks.clear();
     this.rings.clear();
+    this.fireSprites.clear();
+    this.smokeSprites.clear();
     this.tracks.clear();
     this.scorch.clear();
     this.floaters.clear();

@@ -52,6 +52,7 @@ export class WreckView {
       detach: opts.detach !== false,
       t: 0,
       emit: 0,
+      emitSmoke: 0.12,
       y0: model.position.y
     });
     this.vfx.deathFlame(
@@ -70,12 +71,15 @@ export class WreckView {
       const it = this.items[i];
       it.t += dt;
       it.emit -= dt;
+      it.emitSmoke -= dt;
+      const at = { x: it.model.position.x, y: it.model.position.y + 0.4, z: it.model.position.z };
       if (it.t <= it.burn && it.emit <= 0) {
-        it.emit = 0.14;
-        this.vfx.deathFlame(
-          { x: it.model.position.x, y: it.model.position.y + 0.4, z: it.model.position.z },
-          it.radius
-        );
+        it.emit = 0.12;
+        this.vfx.deathFlame(at, it.radius);
+      }
+      if (it.t <= it.burn + 0.3 && it.emitSmoke <= 0) {
+        it.emitSmoke = 0.22;
+        this.vfx.deathSmoke(at, it.radius);
       }
       if (it.t > it.hold) {
         // 烧完慢慢陷进地里，形状始终不变
