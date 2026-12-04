@@ -5,8 +5,6 @@ import { PALETTE, P, box, cyl, sph, buildColored } from "../toon.js";
 import { wheelGeometry } from "./track.js";
 import { ENEMY_WHEEL } from "./shared.js";
 
-const HP = Math.PI / 2;
-
 export function buildKamikaze() {
   const E = PALETTE.enemy;
   const root = new THREE.Group();

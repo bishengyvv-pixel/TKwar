@@ -1,8 +1,5 @@
 // 玩家的生存状态：装甲、存活、护盾充能与受伤闪白。
-// 纯逻辑（只依赖 config 与注入的属性工厂），不引用 Three.js。
-import { CFG } from "../../config.js";
-
-const P = CFG.player;
+// 纯逻辑（只依赖注入的属性工厂），不引用 Three.js。
 
 export class Combat {
   // makeStats：升级系统提供的属性工厂（每次重置都重新算一份）

@@ -162,3 +162,13 @@ npm run golden                # 重建 golden JSON（只在明确要改行为时
 - 语义不变：`_tone/_noise` 作为薄封装保留，配方函数一行未改；AudioContext 仍首次用户操作时创建。
 - 验证：npm test 106/106；npm run smoke 与基线一致（draw calls 64、tris 66,340）；dist/game.js 620,865 B。
 - 至此 P8 完成：src 下最大文件 204 行（enemies.js），全部 ≤ 220 行目标。
+
+### P9 记录
+
+- 新增 `eslint.config.js`（ESLint 9 扁平配置，`@eslint/js` recommended）：只启用两类规则——`no-undef` 与分层依赖限制（`no-restricted-imports` / `no-restricted-globals`）。
+- 依赖方向规则：`src/sim/**` 禁 three、render、game、ui 与浏览器外壳模块，并禁用 window/document/location/localStorage/requestAnimationFrame/performance；`src/render/**` 禁 sim、game、ui；`src/core/**` 禁 sim、game、render、ui；`src/ui/**` 禁 render。
+- `package.json` 新增脚本：`lint`、`check`（lint → test → build → smoke）、`metrics`。
+- 新增 `scripts/metrics.mjs`：统计文件规模、函数规模（按代码掩码配平花括号，忽略字符串/注释里的括号）、`main.js` 行数、`this.game.*` 直取数、测试文件数、产物大小。
+- 新增 `.github/workflows/ci.yml`：push/PR 上跑 npm ci → lint → test → build → smoke（ubuntu 自带 Chrome，`CHROME_PATH=/usr/bin/google-chrome`）。
+- 顺手清掉两处未使用声明（models/kamikaze.js 的 `HP`、sim/player/combat.js 的 `P` 与 CFG import），lint 0 error 0 warning。
+- 验证：`npm run lint` 通过；`npm test` 106/106；`npm run build` 620,865 B；`npm run smoke -- --no-build` 与基线一致。
