@@ -34,6 +34,8 @@ const node = {
   fetch: "readonly",
   setTimeout: "readonly",
   clearTimeout: "readonly",
+  setInterval: "readonly",
+  clearInterval: "readonly",
   AbortController: "readonly",
   WebSocket: "readonly"
 };
@@ -99,6 +101,18 @@ export default [
   {
     files: ["src/ui/**/*.js"],
     rules: { "no-restricted-imports": ["error", uiForbidden] }
+  },
+  {
+    files: ["scripts/dev-client.js"],
+    languageOptions: {
+      ecmaVersion: 2022,
+      sourceType: "script",
+      globals: {
+        ...browser,
+        EventSource: "readonly",
+        sessionStorage: "readonly"
+      }
+    }
   },
   {
     files: ["tests/**/*.js", "scripts/**/*.mjs", "src/dev/**/*.js"],

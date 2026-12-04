@@ -31,9 +31,23 @@
 ```
 npm install      # 拉 three 和 esbuild，需要联网
 npm run build    # 生成 dist/index.html + dist/game.js
-npm test         # 31 个单元测试
-npm run dev      # 开发模式：http://localhost:5173/ ，改代码自动重新打包
+npm test         # 106 个单元测试
+npm run smoke    # 无头 Chrome 跑一遍固定剧本，与基线快照比对
+npm run check    # lint → test → build → smoke，一条命令全查
+npm run dev      # 开发预览：http://127.0.0.1:5173/ ，改代码实时重建并热重载
 ```
+
+## 开发预览（npm run dev）
+
+起一个本地服务器（默认 `http://127.0.0.1:5173/`，端口可用 `PORT=5174 npm run dev` 改），它做三件事：
+
+1. **实时构建**：esbuild 监听 `src/`，每次保存增量重建 `dist/game.js`（开发模式带 inline sourcemap，不压缩）。
+2. **热重载**：构建成功后页面自动刷新；如果你正处在 `PLAYING`，不会打断当前这局，而是在顶部提示“代码已更新”，点它或按 `R` 再刷新。构建失败时页面左下方显示错误位置，修好保存后自动刷新。
+3. **实时状态面板**：页面右侧的 `DEV · 实时状态` 面板每 250ms 读一次 `window.__game.state()`，显示状态/阶段、波次与剩余敌人、装甲、得分与连击、命中率、场上敌人、draw calls / 三角形数，以及实测 FPS。按 `F8` 开关面板。
+
+`index.html` 的改动也会被监听并同步到 `dist/index.html`，同样触发热重载。
+
+这套客户端脚本（`scripts/dev-client.js`）只由开发服务器注入到页面里，**不会进 `dist/`**：`npm run build` 的产物仍然是 `index.html` + `game.js` 两个文件，可离线双击运行。
 
 ## 打包发给别人
 
@@ -52,7 +66,7 @@ npm run dev      # 开发模式：http://localhost:5173/ ，改代码自动重�
 | `src/render/` | 描边卡通渲染、场景、模型、特效、相机 |
 | `src/ui/` | HUD 与菜单 |
 | `src/dev/lineup.js` | 调试用的模型陈列场景 |
-| `scripts/` | `build.mjs` 构建、`dev.mjs` 开发服务 |
+| `scripts/` | `build.mjs` 构建、`dev.mjs` 开发服务器、`dev-client.js` 热重载与状态面板、`smoke.mjs` 冒烟、`metrics.mjs` 指标 |
 | `tests/` | 单元测试 |
 | `docs/` | 设计文档与实现计划 |
 
