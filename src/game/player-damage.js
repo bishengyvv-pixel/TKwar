@@ -23,7 +23,8 @@ export function hurtPlayer(game, amount, sx, sz) {
 
 export function onPlayerDeath(game) {
   const p = game.player;
-  game.vfx.burst({ x: p.pos.x, y: 0.5, z: p.pos.z }, 2.2);
+  // 车体留在原地变黑灰并起火，直到重开才恢复
+  if (game.wrecks) game.wrecks.wreck(p.model.root, { radius: 1.9, hold: Infinity, burn: 2.6, detach: false });
   game.camera.addTrauma(1);
   game.sfx("explodeBig");
   game.hud.banner("装甲被击穿", "", "dead");

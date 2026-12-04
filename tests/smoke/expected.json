@@ -124,8 +124,8 @@
           "z": 43.3
         }
       ],
-      "drawCalls": 65,
-      "triangles": 66094
+      "drawCalls": 68,
+      "triangles": 68473
     },
     "moved": {
       "state": "PLAYING",
@@ -175,8 +175,8 @@
           "z": 38.7
         }
       ],
-      "drawCalls": 67,
-      "triangles": 66634
+      "drawCalls": 70,
+      "triangles": 67661
     },
     "fired": {
       "state": "PLAYING",
@@ -216,20 +216,20 @@
         {
           "type": "drone",
           "hp": 22,
-          "x": -3.3,
-          "z": 19.2
+          "x": -2.5,
+          "z": 17.8
         },
         {
           "type": "drone",
           "hp": 22,
-          "x": -20.9,
+          "x": -21,
           "z": 20
         },
         {
           "type": "drone",
           "hp": 22,
           "x": -12.6,
-          "z": 39.4
+          "z": 39.5
         },
         {
           "type": "drone",
@@ -238,8 +238,8 @@
           "z": 10.6
         }
       ],
-      "drawCalls": 73,
-      "triangles": 68296
+      "drawCalls": 72,
+      "triangles": 68239
     },
     "final": {
       "state": "PLAYING",
@@ -249,9 +249,9 @@
       "x": 0,
       "z": 6.012,
       "heading": 0,
-      "turretYaw": -0.013,
+      "turretYaw": -0.005,
       "speed": 0,
-      "hp": 15,
+      "hp": 10,
       "maxHp": 100,
       "alive": true,
       "shieldLevel": 0,
@@ -279,20 +279,20 @@
         {
           "type": "drone",
           "hp": 22,
-          "x": -8.1,
-          "z": 16.9
+          "x": -6.1,
+          "z": 16.5
         },
         {
           "type": "drone",
           "hp": 22,
-          "x": -11.9,
-          "z": 2
+          "x": -12.6,
+          "z": 1.7
         },
         {
           "type": "drone",
           "hp": 22,
-          "x": -5,
-          "z": 17
+          "x": -2.1,
+          "z": 18.3
         },
         {
           "type": "drone",
@@ -314,11 +314,11 @@
         }
       ],
       "drawCalls": 64,
-      "triangles": 66340
+      "triangles": 66295
     },
     "render": {
       "calls": 64,
-      "triangles": 66340,
+      "triangles": 66295,
       "geometries": 46,
       "textures": 2
     }

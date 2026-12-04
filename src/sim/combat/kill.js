@@ -11,9 +11,9 @@ export function killEnemy(e, opts, ctx) {
   const boss = e.type === "boss";
   e.alive = false;
   ctx.markDead();
-  ctx.removeModel(e.model);
+  // 模型不销毁：留在原地变成黑灰残骸并燃烧（表现层 WreckView 负责）
+  ctx.wreck(e);
   if (boss) e.boss.phase = "dead";
-  ctx.vfx.burst({ x: e.x, y: e.y, z: e.z }, boss ? 3 : Math.max(0.8, e.r * 0.95));
   ctx.trauma(boss ? 0.9 : 0.25);
   ctx.sfx(boss ? "explodeBig" : "explode");
 
@@ -29,21 +29,11 @@ export function killEnemy(e, opts, ctx) {
     if (ctx.pickups) ctx.pickups.dropFrom(e);
   }
 
-  if (boss) {
-    // Boss 分四段递延爆炸
-    for (let k = 0; k < 4; k++) {
-      ctx.defer(0.16 * (k + 1), () => {
-        ctx.vfx.burst({ x: e.x + (Math.random() - 0.5) * 6, y: 1.5, z: e.z + (Math.random() - 0.5) * 6 }, 1.6);
-        ctx.sfx("explode");
-      });
-    }
-    return;
-  }
+  if (boss) return;
   if (e.type === "kamikaze") {
     // 自爆车被击毁：对周围敌人 40
     ctx.blast(e.x, e.z, e.def.blastRadius, e.def.deathBlastDamage, 0, e);
   } else if (st.chainLevel > 0 && CHAINABLE[e.type] && (opts.depth || 0) < CFG.upgrades.chainMaxDepth) {
-    ctx.vfx.burst({ x: e.x, y: e.y, z: e.z }, 0.9);
     ctx.blast(e.x, e.z, st.chainRadius, st.chainDamage, opts.depth || 0, e);
   }
 }

@@ -43,7 +43,7 @@ function makeEnemy(type = "buggy", over = {}) {
 }
 
 function makeCtx(over = {}) {
-  const calls = { floatText: [], burst: [], sfx: [], trauma: [], removed: [], deferred: [], blasts: [], kills: [], drops: [] };
+  const calls = { floatText: [], burst: [], sfx: [], trauma: [], removed: [], wrecked: [], deferred: [], blasts: [], kills: [], drops: [] };
   const score = { value: 0, addKill(points) { this.value += points; calls.added = points; } };
   const ctx = {
     calls,
@@ -58,6 +58,7 @@ function makeCtx(over = {}) {
     trauma: (n) => calls.trauma.push(n),
     sfx: (n) => calls.sfx.push(n),
     removeModel: (m) => calls.removed.push(m),
+    wreck: (e) => calls.wrecked.push(e),
     markDead: () => { calls.dead = true; },
     defer: (t, fn) => calls.deferred.push({ t, fn }),
     kill: (e, opts) => calls.kills.push({ e, opts }),
@@ -114,13 +115,14 @@ test("knockback： Boss / 迫击炮 / 普通敌人的权重不同", () => {
   assert.equal(buggy.kx, 10);
 });
 
-test("killEnemy：普通击杀得分、掉落、移出场景", () => {
+test("killEnemy：普通击杀得分、掉落、留下黑灰残骸", () => {
   const ctx = makeCtx();
   const e = makeEnemy("buggy", { def: { score: 120 } });
   killEnemy(e, {}, ctx);
   assert.equal(e.alive, false);
   assert.equal(ctx.calls.dead, true);
-  assert.equal(ctx.calls.removed.length, 1);
+  assert.equal(ctx.calls.wrecked.length, 1);
+  assert.equal(ctx.calls.removed.length, 0, "模型不立即移出，交给残骸托管");
   assert.equal(ctx.score.value, 120);
   assert.equal(ctx.calls.drops.length, 1);
 });
@@ -135,13 +137,13 @@ test("killEnemy：自毁的敌人不给分", () => {
   assert.equal(ctx.calls.blasts[0].d, 40);
 });
 
-test("killEnemy：Boss 按阶乘分，并压四段递延爆炸", () => {
+test("killEnemy：Boss 按阶计分，残骸停留更久且无递延爆炸", () => {
   const ctx = makeCtx();
   const e = makeEnemy("boss", { tier: 2, def: { score: 2000 } });
   killEnemy(e, {}, ctx);
   assert.equal(ctx.score.value, 4000);
-  assert.equal(ctx.calls.deferred.length, 4);
-  assert.deepEqual(ctx.calls.deferred.map((d) => d.t), [0.16, 0.32, 0.48, 0.64]);
+  assert.equal(ctx.calls.wrecked.length, 1);
+  assert.equal(ctx.calls.deferred.length, 0, "死亡动画改为残骸燃烧，不再分四段爆炸");
   assert.equal(e.boss.phase, "dead");
 });
 

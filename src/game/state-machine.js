@@ -5,6 +5,7 @@ import { rollChoices, applyUpgrade } from "./upgrades.js";
 import { writeSave } from "./storage.js";
 
 export function resetField(game) {
+  game.wrecks.clear();
   game.enemies.clear();
   game.projectiles.clear();
   game.pickups.clear();

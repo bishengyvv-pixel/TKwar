@@ -17,6 +17,7 @@ const _one = new THREE.Vector3(1, 1, 1);
 export class EnemyView {
   constructor(game, templates) {
     this.templates = templates;
+    this.wrecks = game.wrecks;
     this.group = new THREE.Group();
     game.scene.add(this.group);
 
@@ -46,6 +47,11 @@ export class EnemyView {
 
   remove(model) {
     this.group.remove(model);
+  }
+
+  // 击杀后模型留在原地变成黑灰残骸，周围起火，稍后由 WreckView 移出
+  wreck(e) {
+    if (this.wrecks) this.wrecks.wreck(e.model, { radius: Math.max(0.9, e.r), hold: e.type === "boss" ? 2.6 : 1.4, burn: e.type === "boss" ? 2.4 : 1.3 });
   }
 
   _syncFlash(e) {

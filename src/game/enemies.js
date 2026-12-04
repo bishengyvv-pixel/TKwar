@@ -86,6 +86,7 @@ export class EnemyManager {
       trauma: (n) => game.camera.addTrauma(n),
       sfx: (name) => game.sfx(name),
       removeModel: (model) => this.view.remove(model),
+      wreck: (e) => this.view.wreck(e),
       markDead: () => { this._dead = true; },
       defer: (t, fn) => this.timers.push({ t, fn }),
       kill: (e, opts) => this.kill(e, opts),
@@ -201,6 +202,7 @@ export class EnemyManager {
 
   clear() {
     for (const e of this.list) this.view.remove(e.model);
+    if (this.game.wrecks) this.game.wrecks.clear();
     this.list = [];
     this.timers = [];
     this._dead = false;

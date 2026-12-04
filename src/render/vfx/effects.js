@@ -99,6 +99,24 @@ export const effects = {
     this.scorch.put(x, 0.07, z, rand(0, 6.28), 1.5 * size, 1.5 * size * rand(0.8, 1.15));
   },
 
+  // 载具报废：沿车身轮廓一圈黄白火苗（车体形状不动，只染色与燃烧）
+  deathFlame(pos, radius = 1.6) {
+    const base = (pos.y || 0) + 0.1;
+    const n = 12;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + rand(-0.1, 0.1);
+      const d = radius * rand(0.95, 1.15);
+      const x = pos.x + Math.cos(a) * d;
+      const z = pos.z + Math.sin(a) * d;
+      const hex = i % 3 === 0 ? 0xfff0b8 : i % 2 ? 0xffc63a : 0xff9f1c;
+      this._puff(
+        hex, x, base + rand(0, 0.9) * radius * 0.55, z,
+        Math.cos(a) * rand(0.1, 0.35), rand(1.6, 2.6), Math.sin(a) * rand(0.1, 0.35),
+        radius * rand(0.09, 0.14), radius * rand(0.18, 0.26), rand(0.26, 0.36), 1.2, 2.0, true
+      );
+    }
+  },
+
   // 履带扬尘：从车尾向后的两团尘土
   dust(pos, heading, speed = 0) {
     const F = PALETTE.fx;

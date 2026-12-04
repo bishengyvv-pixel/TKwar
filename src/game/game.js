@@ -105,6 +105,7 @@ export class Game {
     const engineOn = playing && this.player.alive;
     this.audio.setEngine(engineOn ? Math.abs(this.player.speed) / CFG.player.maxSpeed : 0, engineOn);
     this.vfx.update(anim, this.camera.camera);
+    this.wrecks.update(anim);
     if (this.state === "TITLE") this.camera.orbit(real, this.player);
     else if (playing) this.camera.update(real, this.player);
     this.env.setShadowCenter(this.player.model.root.position);

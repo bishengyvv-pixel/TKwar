@@ -4,6 +4,7 @@ import * as THREE from "three";
 import { buildEnvironment } from "../render/env/index.js";
 import { ChaseCamera } from "../render/camera.js";
 import { Vfx } from "../render/vfx/index.js";
+import { WreckView } from "./wreck.js";
 import { Input } from "../core/input.js";
 import { AudioSys } from "../core/audio.js";
 import { makeRng } from "../core/rng.js";
@@ -40,6 +41,7 @@ export function createParts(game, canvas) {
   game.player = new Player(game);
   game.scene.add(game.player.model.root);
   game.vfx = new Vfx(game.scene);
+  game.wrecks = new WreckView(game.scene, game.vfx);
   game.enemies = new EnemyManager(game);
   game.projectiles = new Projectiles(game);
   game.pickups = new Pickups(game);
