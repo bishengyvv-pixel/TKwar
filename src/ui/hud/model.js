@@ -14,7 +14,9 @@ export function createHudModel() {
     boss: { visible: false, ratio: 0, name: "" },
     score: { value: 0, text: "0", combo: 0, multiplier: 1, comboRatio: 0, comboText: "×1.00", hiText: "" },
     reload: { progress: 1, ready: true },
-    // 炮口准星：屏幕百分比坐标（0–100）。on=false 时隐藏。
+    // 玩家投影准星（外层大环）：瞄准点投影到屏幕的百分比坐标
+    aim: { x: 50, y: 50, on: true },
+    // 炮塔朝向准星（内层小环）：屏幕百分比坐标（0–100）。on=false 时隐藏。
     gun: { x: 50, y: 50, on: false, aligned: false },
     field: { yaw: 0, x: 0, z: 0, heading: 0 },
     enemies: [],
@@ -80,13 +82,26 @@ export function buildHudModel(game, out = createHudModel()) {
   out.reload.progress = reloadProgress(p);
   out.reload.ready = out.reload.progress >= 1;
 
-  // 炮口准星：沿炮塔朝向取一个与瞄准距离相当的参考点再投影到屏幕。
-  // 炮塔转速有限，这个点会落后于屏幕中心的玩家准星，两者重合成一线时开火最准。
+  // 外层大环 = 玩家瞄准点投影（屏幕正中那条视线在 y=aimPlaneY 上的落点）。
+  if (!out.aim) out.aim = { x: 50, y: 50, on: true };
+  out.aim.x = 50;
+  out.aim.y = 50;
+  out.aim.on = true;
+  // 内层小环 = 炮口实际朝向：沿炮塔朝向取一个与瞄准距离相当的参考点再投影。
+  // 炮塔转速有限，这个点会落后于玩家准星，两者重合成一线时开火最准。
   if (!out.gun) out.gun = { x: 50, y: 50, on: false, aligned: false };
   out.gun.on = false;
   out.gun.aligned = false;
   const aim = p.aim;
   const cam = game.camera;
+  if (aim && typeof cam.worldToScreen === "function") {
+    const ok = cam.worldToScreen(aim.x, CFG.player.aimPlaneY, aim.z, out.aim);
+    out.aim.on = !!ok;
+    if (!ok) {
+      out.aim.x = 50;
+      out.aim.y = 50;
+    }
+  }
   if (aim && typeof p.turretYaw === "number" && typeof cam.worldToScreen === "function") {
     const ax = aim.x - p.pos.x;
     const az = aim.z - p.pos.z;

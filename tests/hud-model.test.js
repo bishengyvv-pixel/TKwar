@@ -139,3 +139,31 @@ test("炮口准星：沿炮塔朝向投影，对准时 aligned，偏转后跟随
   buildHudModel(g, m);
   assert.equal(m.gun.on, false);
 });
+
+test("玩家准星：外层环是瞄准点的投影，只随瞄准点走、不随炮塔转", () => {
+  const g = fakeGame();
+  const m = buildHudModel(g);
+  assert.equal(m.aim.on, true);
+  // 瞄准点 (1,32) 经假投影：x = 50 + (1-1)*1.5 = 50，y = 50 - (32-2)*0.5 = 35
+  assert.equal(Math.round(m.aim.x), 50);
+  assert.equal(Math.round(m.aim.y), 35);
+
+  const ax = m.aim.x;
+  const ay = m.aim.y;
+  g.player.turretYaw = 0.9;
+  buildHudModel(g, m);
+  assert.equal(m.aim.x, ax, "炮塔转动不影响玩家准星");
+  assert.equal(m.aim.y, ay);
+
+  g.player.aim.x = 3;
+  buildHudModel(g, m);
+  assert.ok(m.aim.x > ax, "瞄准点右移时外层环右移");
+
+  g.camera.worldToScreen = (x, y, z, out) => {
+    out.x = 0;
+    out.y = 0;
+    return false;
+  };
+  buildHudModel(g, m);
+  assert.equal(m.aim.on, false);
+});

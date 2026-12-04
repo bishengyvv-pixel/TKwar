@@ -170,15 +170,15 @@
   .toast.show { opacity: 1; }
 
   /* ---------- 准星：两层纯圆环 ---------- */
-  /* 内层：玩家实时瞄准（屏幕中心），跟视角立即响应 */
+  /* 外层大环：玩家瞄准点的投影，跟视角立即响应 */
   #crosshair {
-    position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px;
+    position: absolute; left: 50%; top: 50%; width: 26px; height: 26px; margin: -13px 0 0 -13px;
     border: 2px solid var(--cream); border-radius: 50%; box-shadow: 0 0 0 2px var(--ink);
   }
   #crosshair.ready { border-color: var(--yellow); }
-  /* 外层：炮口实际朝向，炮塔转速有限所以会落后；两环重合时开炮 */
+  /* 内层小环：炮口实际朝向，炮塔转速有限所以会落后；两环重合时开炮 */
   #crosshair-gun {
-    position: absolute; left: 50%; top: 50%; width: 26px; height: 26px; margin: -13px 0 0 -13px;
+    position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px;
     border: 2px solid var(--cyan); border-radius: 50%; box-shadow: 0 0 0 2px var(--ink);
     transition: border-color 0.1s;
   }
