@@ -63,6 +63,7 @@ npm run golden                # 重建 golden JSON（只在明确要改行为时
 
 | P4 | 敌人三层拆分：`sim/ai/`（AI）、`sim/collision` + `sim/combat`（接触/分离/伤害/死亡）、`game/enemies/view.js`（表现）；`enemies.js` 711 → 204 行 | test 90/90；smoke 快照逐字段一致（draw calls 64、tris 66,340）；产物 619,269 B（+0.15%）；CDP 实机验证自爆车/连锁/Boss 招式 | `37f6510` |
 | P5 | 弹道拆分：规则进 `sim/projectiles/{shell,bullet,mortar,barrel}.js`（注入 raycast / 伤害端口），实例池与每帧提交进 `game/projectiles/view.js`；`projectiles.js` 只留开火入口与编排 | test 100/100；smoke 快照逐字段一致（draw calls 64、tris 66,340）；产物 620,171 B（+0.15%）；CDP 实机验证主炮命中/油桶连锁/迫击炮落点/敌方子弹 | `d0ded85` |
+| P6 | 组合根拆分：`game/game.js` 只留装配、主循环与一行委托；`composition.js`（造子系统 + 窗口事件）、`state-machine.js`（五状态）、`wave-phase.js`（四阶段）、`input-actions.js`（键位）、`player-damage.js`（受伤表现）、`debug.js`（快照与钩子）、`ui/fatal.js`、`core/seed.js`；`main.js` 只剩 `boot()` | test 100/100；smoke 快照一致（draw calls 64、tris 66,340）；产物 619,968 B（−0.03%）；CDP 走查 标题→战斗→暂停→恢复→清场→升级→死亡→结算→重开 | 见本次提交 |
 ### P1 记录
 
 - 波次三件事被拆开：**规格**（`waveSpec`，纯函数）、**出生点**（`spawnPoint`，纯函数）、**节奏**（`SpawnScheduler`，只认注入的 `pickPoint` / `spawn` 回调）。`Director` 退化成把三者接到 `game` 上的薄壳。
@@ -118,3 +119,11 @@ npm run golden                # 重建 golden JSON（只在明确要改行为时
 - 新增 `tests/projectiles.test.js` 11 例（空场推进、命中敌人、岩石优先、直接/溅射/击退/计分、只计一次、油桶连锁、岩石阻挡、打玩家、落地爆炸、迫击炮落点），单测 90 → **100**。
 - 验证：`npm test` 100/100；`npm run smoke` 快照逐字段一致（draw calls 64、tris 66,340）；产物 620,171 B（+0.16%）。
 - 实机（CDP 固定步长）：主炮 1 发命中正前方无人机（score 53）；油桶爆炸排入 1 个连锁、24 米外的越野车不掉血；迫击炮 1.6 秒后落地把玩家从 100 打到 78；敌方子弹 12 米外命中扣 8 血；零报错。
+
+### P6 记录
+
+- `main.js` 554 → **3 行**（只 `boot()`）；`game/game.js` 554 → **122 行**（≤150 目标达成）。
+- 拆出七个模块：`game/composition.js`（93 行：建 renderer/scene/env/world/camera/input/storage/save/audio/score/player/vfx/enemies/projectiles/pickups/director/hud/menus + 状态字段，绑定 resize / 上下文丢失 / 可见性 / 失焦 / 指针锁 / 音频解锁）、`game/state-machine.js`（`resetField/toTitle/startGame/openUpgrade/chooseUpgrade/pause/resume/gameOver`）、`game/wave-phase.js`（`beginWave/updatePhase/waveCleared`，CLEAR 结束时 `timeScale=1` 再开升级）、`game/input-actions.js`（`handleKeys/toggleMute/toggleFullscreen`）、`game/player-damage.js`（`hurtPlayer/onPlayerDeath/lowHpTick`）、`game/debug.js`（`captureState/debugSpawn/debugSetWave/debugSetHp/installDebug`）、`ui/fatal.js`（NO_WEBGL / LOST / show/hide）、`core/seed.js`（`readSeed`）。
+- 公开 API 全部保留（`game.startGame / pause / resume / toTitle / chooseUpgrade / hurtPlayer / state_ / debug*`），菜单、敌人、弹道的调用点零改动。
+- 验证：`npm test` 100/100；`npm run smoke` 与基线逐字段一致（draw calls 64、tris 66,340）；产物 619,968 B。
+- CDP 状态走查：TITLE（标题菜单可见、HUD 隐藏）→ PLAYING（第 1 波 INTRO、body.playing）→ PAUSED（暂停菜单）→ PLAYING → CLEAR（timeScale 0.35）→ UPGRADE（3 张卡）→ 选卡后第 2 波 INTRO、`levels={engine:1}` → 死亡（DEATH、timeScale 0.3）→ GAMEOVER（结算菜单、最高分 250 落盘）→ 重开（第 1 波、100 血），零报错。

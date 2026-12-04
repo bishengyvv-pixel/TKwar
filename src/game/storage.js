@@ -2,6 +2,22 @@
 const KEY = "sandsea-save";
 const DEFAULTS = { highScore: 0, bestWave: 0, muted: false };
 
+// localStorage 不可用时退回内存存档，游戏照常
+export function openStorage() {
+  try {
+    const s = window.localStorage;
+    s.setItem("sandsea-probe", "1");
+    s.removeItem("sandsea-probe");
+    return s;
+  } catch (e) {
+    const mem = new Map();
+    return {
+      getItem: (k) => (mem.has(k) ? mem.get(k) : null),
+      setItem: (k, v) => { mem.set(k, String(v)); }
+    };
+  }
+}
+
 export function loadSave(storage) {
   try {
     const raw = storage.getItem(KEY);

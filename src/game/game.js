@@ -1,0 +1,124 @@
+// Game：组合根与主循环。装配看 composition.js，状态切换看 state-machine.js，
+// 波次阶段看 wave-phase.js，键位动作看 input-actions.js，受伤表现看 player-damage.js。
+import { CFG } from "../config.js";
+import { createParts, bindWindowEvents } from "./composition.js";
+import { toTitle, startGame, openUpgrade, chooseUpgrade, pause, resume, gameOver } from "./state-machine.js";
+import { beginWave, updatePhase, waveCleared } from "./wave-phase.js";
+import { captureState, debugSpawn, debugSetWave, debugSetHp } from "./debug.js";
+import { handleKeys, toggleMute, toggleFullscreen } from "./input-actions.js";
+import { hurtPlayer, onPlayerDeath, lowHpTick } from "./player-damage.js";
+import { writeSave } from "./storage.js";
+
+export class Game {
+  constructor(canvas) {
+    this.canvas = canvas;
+    createParts(this, canvas);
+    bindWindowEvents(this, canvas);
+    this.toTitle();
+    this._frame = (now) => this.frame(now);
+    requestAnimationFrame(this._frame);
+  }
+
+  resize() {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    this.renderer.setSize(w, h, false);
+    this.camera.resize(w / h);
+  }
+
+  sfx(name) {
+    if (this.audio) this.audio.play(name);
+  }
+
+  writeSave() {
+    writeSave(this.storage, this.save);
+  }
+
+  // ---------- 状态切换（实现见 state-machine.js） ----------
+
+  toTitle() { toTitle(this); }
+
+  startGame() { startGame(this); }
+
+  beginWave(n) { beginWave(this, n); }
+
+  _updatePhase(real, dt) { updatePhase(this, real, dt); }
+
+  _waveCleared() { waveCleared(this); }
+
+  _openUpgrade() { openUpgrade(this); }
+
+  chooseUpgrade(id) { return chooseUpgrade(this, id); }
+
+  pause() { pause(this); }
+
+  resume() { resume(this); }
+
+  gameOver() { gameOver(this); }
+
+  _gameOver() { gameOver(this); }
+
+  // ---------- 键位与受伤（实现见 input-actions.js / player-damage.js） ----------
+
+  _keys() { handleKeys(this); }
+
+  toggleMute() { toggleMute(this); }
+
+  toggleFullscreen() { toggleFullscreen(); }
+
+  hurtPlayer(amount, sx, sz) { return hurtPlayer(this, amount, sx, sz); }
+
+  onPlayerDeath() { onPlayerDeath(this); }
+
+  _lowHp(real) { lowHpTick(this, real); }
+
+  // ---------- 主循环 ----------
+
+  frame(now) {
+    requestAnimationFrame(this._frame);
+    if (this.contextLost) return;
+    const real = Math.min((now - this.last) / 1000, CFG.time.maxDt);
+    this.last = now;
+    this._keys();
+
+    if (this.state === "PLAYING") {
+      this._updatePhase(real, real * this.timeScale);
+    }
+    const playing = this.state === "PLAYING";
+    if (playing) {
+      const dt = real * this.timeScale;
+      this.camera.applyLook(this.input.lookDX, this.input.lookDY);
+      this.player.update(dt, this.input, this.world);
+      this.enemies.update(dt);
+      this.projectiles.update(dt);
+      this.pickups.update(dt);
+      this.score.update(dt);
+      this._lowHp(real);
+    } else if (this.state === "TITLE") {
+      this.player.idle(real);
+    }
+
+    // 暂停、升级、结算时模拟冻结
+    const anim = playing || this.state === "TITLE" ? real : 0;
+    const engineOn = playing && this.player.alive;
+    this.audio.setEngine(engineOn ? Math.abs(this.player.speed) / CFG.player.maxSpeed : 0, engineOn);
+    this.vfx.update(anim, this.camera.camera);
+    if (this.state === "TITLE") this.camera.orbit(real, this.player);
+    else if (playing) this.camera.update(real, this.player);
+    this.env.setShadowCenter(this.player.model.root.position);
+    this.env.update(anim, this.camera.camera);
+    this.hud.update(anim);
+    this.renderer.render(this.scene, this.camera.camera);
+    this.input.endFrame();
+  }
+
+  // ---------- 调试 ----------
+
+  state_() { return captureState(this); }
+
+  debugSpawn(type, dist, side) { return debugSpawn(this, type, dist, side); }
+
+  debugSetWave(n) { debugSetWave(this, n); }
+
+  debugSetHp(n) { debugSetHp(this, n); }
+}
