@@ -3,7 +3,7 @@
 import * as THREE from "three";
 import { buildEnvironment } from "../render/env/index.js";
 import { ChaseCamera } from "../render/camera.js";
-import { Vfx } from "../render/vfx.js";
+import { Vfx } from "../render/vfx/index.js";
 import { Input } from "../core/input.js";
 import { AudioSys } from "../core/audio.js";
 import { makeRng } from "../core/rng.js";

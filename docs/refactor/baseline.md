@@ -143,3 +143,9 @@ npm run golden                # 重建 golden JSON（只在明确要改行为时
 - src/render/models.js（563 行）→ src/render/models/{index,shared,track,tank,drone,buggy,kamikaze,mortar,boss,pickup,pool}.js（index 统一再导出，外部 import 路径只改目录）。
 - src/render/environment.js（458 行）→ src/render/env/{index,lights,sky,land,props,geometry}.js（geometry 放纯几何构造，props 带 obstacles/destroyProp/resetProps）。
 - 验证：npm test 106/106；npm run smoke 与基线逐字段一致（draw calls 64、tris 66,340）；dist/game.js 620,601 B（+0.03%）；标题页截图与拆分前一致。
+
+### P8b 记录
+
+- src/render/vfx.js（472 行）→ src/render/vfx/{layer,floaters,effects,index}.js（184/73/176/61 行）。layer 放通用 Layer/Decals，floaters 放 DOM 飘字池，effects 以 mixin 方式挂到 Vfx 原型（fx.burst(...) 等公开 API 不变），index 只做总装与 update/clear。
+- 顺手删掉被同名属性遮蔽、实际不可达的 Vfx.prototype.scorch() 方法（行为无变化）。
+- 验证：npm test 106/106；npm run smoke 与基线一致（draw calls 64、tris 66,340）；dist/game.js 620,739 B；CDP 单独触发 burst/dust/trackMark/floatText 后读 canvas 像素：fire 19、smoke 17、sparks 28、chunks 17、rings 2、flash 2、飘字 2、履带印 1、弹坑 2，画面正常、零报错。
