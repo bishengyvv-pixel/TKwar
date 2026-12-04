@@ -57,7 +57,10 @@ npm run golden                # 重建 golden JSON（只在明确要改行为时
 | --- | --- | --- | --- |
 | P0 | 冒烟固化成 `scripts/smoke.mjs`，golden 基线，`?seed=` 可复现种子 | test 36/36；smoke 快照一致；产物 613,736 B | `eb1fb97` |
 | P1 | 抽出 `src/sim/`：`waves/{wave-plan,spawn-point,scheduler,director}`、`score`、`combat/damage`；删除 `game/{director,score,damage}.js` | test 40/40；smoke 快照一致（draw calls 64）；产物 614,133 B（+0.06%） | `1f068cc` |
-| P2 | HUD 拆成 `ui/hud/{model,radar,dom,format,index}` + 10 个 widget；删除 `ui/hud.js` | test 54/54；smoke 快照一致；产物 616,490 B（+0.45%）；游戏内截图逐项核对 | 见本次提交 |
+| P2 | HUD 拆成 `ui/hud/{model,radar,dom,format,index}` + 10 个 widget；删除 `ui/hud.js` | test 54/54；smoke 快照一致；产物 616,490 B（+0.45%）；游戏内截图逐项核对 | `d5e3a1f` |
+| P3 | 玩家拆成 `sim/player/{drive,combat,weapons}` + `game/player/{controller,view}`，`player.js` 只留组装与调用顺序 | test 66/66；smoke 快照一致；产物 618,353 B（+0.30%）；实机截图核对车体/炮塔/履带 | `7084343` |
+| P4a | 敌人 AI 拆到 `sim/ai/`（movement + 4 个兵种 + Boss 阶段），`enemies.js` 711 → 438 行 | test 75/75；smoke 快照一致；产物 618,585 B（+0.04%）；Boss 实机跑完 volley→pause1→warn→charge→pause2→rain | 见本次提交 |
+
 ### P1 记录
 
 - 波次三件事被拆开：**规格**（`waveSpec`，纯函数）、**出生点**（`spawnPoint`，纯函数）、**节奏**（`SpawnScheduler`，只认注入的 `pickPoint` / `spawn` 回调）。`Director` 退化成把三者接到 `game` 上的薄壳。
@@ -71,7 +74,7 @@ npm run golden                # 重建 golden JSON（只在明确要改行为时
 - 投影结果用 `createRadarFrame()` 预分配复用，绘制仍是原来的 canvas 调用顺序，所以画面没有变化。
 - 新增 `tests/hud-model.test.js`（6 例）与 `tests/radar.test.js`（8 例），单测 40 → 54。
 - 逐项对照过的界面：装甲条（含低血红色档）、护盾隐藏态、波次/剩余敌人、得分/连击/最高分、装填环、雷达、受伤红边。
-| P3 | 玩家拆成 `sim/player/{drive,combat,weapons}` + `game/player/{controller,view}`，`player.js` 只留组装与调用顺序 | test 66/66；smoke 快照一致；产物 618,353 B（+0.30%）；实机截图核对车体/炮塔/履带 | 见本次提交 |
+
 ### P3 记录
 
 - player.js 从 220 行减到 141 行，只剩组装、状态访问器与每帧调用顺序；车里三件事各有一个类：
@@ -80,7 +83,14 @@ npm run golden                # 重建 golden JSON（只在明确要改行为时
   - Weapons（sim/player/weapons.js）：装填与射速闸门，开火动作由回调注入。
 - 表现层独立成 game/player/view.js（后坐/侧倾/俯仰阻尼 + 模型姿态同步），输入映射独立成 game/player/controller.js。
 - 对外字段用访问器保持兼容（p.pos/p.heading/p.speed/p.hp/p.stats/p.reload/p.turretYaw/p.shieldReady…），其余模块 0 改动。
-- 新增 	ests/player.test.js 12 例（运动 6、生存 4、武器 1、输入 1），单测 54 → 66。
-- 验证：
-pm test 66/66；
-pm run smoke 快照逐字段一致（draw calls 64、tris 66,340）；产物 618,353 B（+0.30%）；实机截图确认车体行驶、炮塔指向、履带与扬尘正常。
+- 新增 `tests/player.test.js` 12 例（运动 6、生存 4、武器 1、输入 1），单测 54 → 66。
+- 验证：`npm test` 66/66；`npm run smoke` 快照逐字段一致（draw calls 64、tris 66,340）；产物 618,353 B（+0.30%）；实机截图确认车体行驶、炮塔指向、履带与扬尘正常。
+
+### P4a 记录
+
+- 纯逻辑拆成 `src/sim/ai/`：`movement.js`（moveToward / rescue / orbit / shootAt）、`drone|buggy|kamikaze|mortar.js` + `index.js`（BRAINS 注册表）、`boss/phases.js`（enterPhase / updatePhase / bossVolley / bossRain）、`boss/controller.js`（summon / bossBrain）。
+- `enemies.js` 只留管理、接触、分离、伤害结算、掉落与 `_render`；构造时用 `_makeAi()` 建一次端口对象（player / world / vfx / sfx / fireBullet / fireMortar / barrelBlast / spawn / muzzle / muzzleFlash），AI 不再直接摸 `game`。
+- 语义逐行保留：开火起始冷却 0.4–1.0 随机、装填用 `fire += interval`、越野车两连发、Boss 召唤计时与招式计时互不打断。
+- 发现（原实现即如此，本次未改）：`stuck` 只在自身速度被压到 20% 以下才累加；切线绕行给的是整速位移，`stuck` 随即回落，所以"绕行结束仍卡 → 传送救援"实机几乎到不了。救援逻辑改为直接单测（落点 55 半径、避开障碍）。
+- 单测 66 → 75：新增 `tests/ai.test.js` 9 例（无人机 / 越野车 / 自爆车 / 迫击炮 / 卡住绕行 / 传送救援 / Boss 召唤 / Boss 阶段推进 / 冲撞毁物）。
+- 验证：`npm test` 75/75；`npm run smoke` 快照逐字段一致（draw calls 64、tris 66,340）；产物 618,585 B；Boss 实机（CDP 固定步长 760 帧）phase 序列 `volley→pause1→warn→charge→pause2→rain`、零报错、draw calls 80。

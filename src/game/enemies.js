@@ -2,7 +2,8 @@
 import * as THREE from "three";
 import { CFG } from "../config.js";
 import { enemyScale, splashDamage } from "../sim/combat/damage.js";
-import { damp, rotateToward, clampToArena } from "../core/math.js";
+import { BRAINS } from "../sim/ai/index.js";
+import { bossBrain } from "../sim/ai/boss/controller.js";
 import { PALETTE, toonMat, toonVertexMat, setFlash } from "../render/toon.js";
 import {
   buildDrone, buildBuggy, buildKamikaze, buildMortar, buildBoss,
@@ -47,6 +48,7 @@ export class EnemyManager {
     this._dead = false;
     this.group = new THREE.Group();
     game.scene.add(this.group);
+    this._ai = this._makeAi();
     this.templates = {
       drone: buildDrone(),
       buggy: buildBuggy(),
@@ -72,6 +74,30 @@ export class EnemyManager {
     this.chargeLine.visible = false;
     this.chargeLine.renderOrder = 2;
     game.scene.add(this.chargeLine);
+  }
+
+  // AI 上下文：把 world / player / 弹道 / 特效以端口形式注入纯逻辑 AI，AI 不直接摸 game
+  _makeAi() {
+    const game = this.game;
+    const muzzle = new THREE.Vector3();
+    return {
+      get player() { return game.player; },
+      get world() { return game.world; },
+      get vfx() { return game.vfx; },
+      sfx: (name) => game.sfx(name),
+      fireBullet: (from, to, speed, damage, blast) => game.projectiles.fireBullet(from, to, speed, damage, blast),
+      fireMortar: (from, tx, tz, flight, radius, damage) => game.projectiles.fireMortar(from, tx, tz, flight, radius, damage),
+      barrelBlast: (x, z) => game.projectiles._barrelBlast(x, z),
+      spawn: (type, x, z, wave) => this.spawn(type, x, z, wave),
+      // Boss 炮口的世界坐标（模型矩阵在这帧可能刚更新，先强制刷新）
+      muzzle(e, k) {
+        e.model.updateMatrixWorld(true);
+        const obj = e.model.getObjectByName(k % 2 ? "muzzle1" : "muzzle0");
+        obj.getWorldPosition(muzzle);
+        return { x: muzzle.x, y: muzzle.y, z: muzzle.z };
+      },
+      muzzleFlash: (pos, dir, size) => game.vfx.muzzleFlash(pos, dir, size)
+    };
   }
 
   get count() {
@@ -141,11 +167,8 @@ export class EnemyManager {
       if (!e.alive) continue;
       e.age += dt;
       if (e.flash > 0) e.flash -= dt;
-      if (e.type === "drone") this._drone(e, dt, p);
-      else if (e.type === "buggy") this._buggy(e, dt, p);
-      else if (e.type === "kamikaze") this._kamikaze(e, dt, p);
-      else if (e.type === "mortar") this._mortar(e, dt, p);
-      else this._boss(e, dt, p);
+      if (e.type === "boss") bossBrain(e, dt, this._ai);
+      else BRAINS[e.type](e, dt, this._ai);
     }
     this._contacts(p);
     this._separate(p);
@@ -154,302 +177,6 @@ export class EnemyManager {
       this._dead = false;
     }
     this._render(dt);
-  }
-
-  // 朝目标点移动，带击退与脱困
-  _moveToward(e, tx, tz, speed, dt, accel) {
-    const p = this.game.player.pos;
-    const dx = tx - e.x;
-    const dz = tz - e.z;
-    const d = Math.hypot(dx, dz);
-    let vx = 0;
-    let vz = 0;
-    if (d > 0.05 && speed > 0) {
-      vx = (dx / d) * speed;
-      vz = (dz / d) * speed;
-    }
-    if (e.detour > 0 && speed > 0) {
-      // 沿切线绕行
-      const px = e.x - p.x;
-      const pz = e.z - p.z;
-      const pl = Math.hypot(px, pz) || 1;
-      vx = (-pz / pl) * e.detourDir * speed;
-      vz = (px / pl) * e.detourDir * speed;
-    }
-    e.vx = damp(e.vx, vx, accel, dt);
-    e.vz = damp(e.vz, vz, accel, dt);
-    const ox = e.x;
-    const oz = e.z;
-    e.x += (e.vx + e.kx) * dt;
-    e.z += (e.vz + e.kz) * dt;
-    const k = Math.exp(-5 * dt);
-    e.kx *= k;
-    e.kz *= k;
-    const moved = Math.hypot(e.x - ox, e.z - oz);
-    if (speed > 0) {
-      // 连续 1.5 秒位移不足预期 20%：先切线绕行 1 秒，仍不行则传送
-      if (moved < speed * dt * 0.2) e.stuck += dt;
-      else e.stuck = Math.max(0, e.stuck - dt * 2);
-      if (e.detour > 0) {
-        e.detour -= dt;
-        if (e.detour <= 0 && e.stuck >= 1.5) {
-          this._rescue(e);
-          e.stuck = 0;
-        }
-      } else if (e.stuck >= 1.5) {
-        e.detour = 1;
-        e.detourDir = Math.random() < 0.5 ? 1 : -1;
-      }
-    }
-    return moved;
-  }
-
-  // 传送到出生环上离它最近的合法点
-  _rescue(e) {
-    const world = this.game.world;
-    const p = this.game.player.pos;
-    const base = Math.atan2(e.z - p.z, e.x - p.x);
-    for (let i = 0; i < 13; i++) {
-      const a = base + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.3;
-      let x = p.x + Math.cos(a) * 55;
-      let z = p.z + Math.sin(a) * 55;
-      const r = Math.hypot(x, z);
-      if (r > CFG.director.spawnRadius) {
-        x *= CFG.director.spawnRadius / r;
-        z *= CFG.director.spawnRadius / r;
-      }
-      let ok = true;
-      for (const o of world.alive) {
-        if (Math.hypot(x - o.x, z - o.z) < o.r + e.r + 1) {
-          ok = false;
-          break;
-        }
-      }
-      if (ok) {
-        e.x = x;
-        e.z = z;
-        return;
-      }
-    }
-  }
-
-  // 绕玩家转圈：目标点沿半径 orbitR 的圆周前进
-  _orbit(e, dt, p, speed) {
-    const dx = e.x - p.pos.x;
-    const dz = e.z - p.pos.z;
-    const dist = Math.hypot(dx, dz) || 1;
-    const ang = Math.atan2(dz, dx) + e.orbitDir * (speed / Math.max(dist, 8)) * dt;
-    this._moveToward(e, p.pos.x + Math.cos(ang) * e.orbitR, p.pos.z + Math.sin(ang) * e.orbitR, speed, dt, 6);
-  }
-
-  _shoot(e, p, y, speed, damage) {
-    this.game.projectiles.fireBullet(
-      { x: e.x, y, z: e.z },
-      { x: p.pos.x, y: 1.2, z: p.pos.z },
-      speed, damage
-    );
-    this.game.sfx("enemyShot");
-  }
-
-  _drone(e, dt, p) {
-    const def = e.def;
-    this._orbit(e, dt, p, def.speed);
-    e.aim = rotateToward(e.aim, Math.atan2(p.pos.x - e.x, p.pos.z - e.z), 5 * dt);
-    e.fire -= dt;
-    if (e.fire <= 0 && p.alive) {
-      e.fire += def.fireInterval;
-      this._shoot(e, p, def.height, def.bulletSpeed, def.bulletDamage * e.dmgMul);
-    }
-  }
-
-  _buggy(e, dt, p) {
-    const def = e.def;
-    this._orbit(e, dt, p, def.speed);
-    e.aim = rotateToward(e.aim, Math.atan2(p.pos.x - e.x, p.pos.z - e.z), 6 * dt);
-    if (Math.hypot(e.vx, e.vz) > 1) e.heading = rotateToward(e.heading, Math.atan2(e.vx, e.vz), 6 * dt);
-    e.fire -= dt;
-    if (e.burst > 0) {
-      e.burstTimer -= dt;
-      if (e.burstTimer <= 0) {
-        e.burst--;
-        e.burstTimer = def.burstGap;
-        if (p.alive) this._shoot(e, p, 1.38, def.bulletSpeed, def.bulletDamage * e.dmgMul);
-      }
-    } else if (e.fire <= 0 && p.alive) {
-      e.fire += def.fireInterval;
-      e.burst = def.burst;
-      e.burstTimer = 0;
-    }
-  }
-
-  _kamikaze(e, dt, p) {
-    this._moveToward(e, p.pos.x, p.pos.z, e.def.speed, dt, 8);
-    if (Math.hypot(e.vx, e.vz) > 0.5) e.heading = rotateToward(e.heading, Math.atan2(e.vx, e.vz), 8 * dt);
-  }
-
-  _mortar(e, dt, p) {
-    const def = e.def;
-    e.aim = rotateToward(e.aim, Math.atan2(p.pos.x - e.x, p.pos.z - e.z), 3 * dt);
-    e.recoil = damp(e.recoil, 0, 6, dt);
-    e.fire -= dt;
-    if (e.fire <= 0 && p.alive) {
-      e.fire += def.fireInterval;
-      this.game.projectiles.fireMortar(
-        { x: e.x, y: 2.6, z: e.z },
-        p.pos.x, p.pos.z, def.flight, def.blastRadius, def.blastDamage * e.dmgMul
-      );
-      e.recoil = 1;
-      this.game.sfx("mortar");
-    }
-  }
-
-  // ---------- Boss ----------
-
-  _phase(e, name) {
-    const b = e.boss;
-    b.phase = name;
-    b.t = 0;
-    if (name === "volley") b.volley = 0;
-    if (name === "rain") this._bossRain(e);
-  }
-
-  _boss(e, dt, p) {
-    const g = this.game;
-    const def = e.def;
-    const b = e.boss;
-    const dx = p.pos.x - e.x;
-    const dz = p.pos.z - e.z;
-    const dist = Math.hypot(dx, dz) || 1;
-    b.t += dt;
-
-    // 召唤无人机：独立触发，不打断招式
-    if (!b.summoned && e.hp < e.maxHp * def.summon.below) {
-      b.summoned = true;
-      b.summon = def.summon.interval;
-      this._summon(e);
-    } else if (b.summoned) {
-      b.summon -= dt;
-      if (b.summon <= 0) {
-        b.summon = def.summon.interval;
-        this._summon(e);
-      }
-    }
-
-    let moving = false;
-    if (b.phase === "volley") {
-      if (dist > 15) {
-        this._moveToward(e, p.pos.x, p.pos.z, def.speed, dt, 3);
-        moving = true;
-      } else {
-        this._moveToward(e, e.x, e.z, 0, dt, 6);
-      }
-      b.volley -= dt;
-      if (b.volley <= 0) {
-        b.volley += def.volley.interval;
-        this._bossVolley(e, p);
-      }
-      if (b.t >= def.volley.duration) this._phase(e, "pause1");
-    } else if (b.phase === "pause1" || b.phase === "pause2" || b.phase === "pause3") {
-      this._moveToward(e, e.x, e.z, 0, dt, 6);
-      if (b.t >= def.pause) {
-        if (b.phase === "pause1") this._phase(e, "warn");
-        else if (b.phase === "pause2") this._phase(e, "rain");
-        else this._phase(e, "volley");
-      }
-    } else if (b.phase === "warn") {
-      this._moveToward(e, e.x, e.z, 0, dt, 6);
-      b.dx = dx / dist;
-      b.dz = dz / dist;
-      if (b.t >= def.charge.warn) {
-        b.hit = false;
-        this._phase(e, "charge");
-        g.sfx("bossCharge");
-      }
-    } else if (b.phase === "charge") {
-      e.x += b.dx * def.charge.speed * dt;
-      e.z += b.dz * def.charge.speed * dt;
-      // 撞毁沿途的可破坏道具
-      const alive = g.world.alive;
-      for (let i = alive.length - 1; i >= 0; i--) {
-        const o = alive[i];
-        if (o.indestructible || Math.hypot(o.x - e.x, o.z - e.z) >= e.r + o.r) continue;
-        if (o.kind === "barrel") {
-          g.world.damageProp(o);
-          g.projectiles._barrelBlast(o.x, o.z);
-        } else if (g.world.damageProp(o)) {
-          g.vfx.burst({ x: o.x, y: 0.4, z: o.z }, 0.6);
-        }
-      }
-      if (b.t >= def.charge.duration) this._phase(e, "pause2");
-    } else if (b.phase === "rain") {
-      this._moveToward(e, e.x, e.z, 0, dt, 6);
-      if (b.t >= def.rain.duration) this._phase(e, "pause3");
-    }
-    clampToArena(e, e.r, CFG.arena.radius);
-
-    e.aim = rotateToward(e.aim, Math.atan2(dx, dz), 2.5 * dt);
-    if (b.phase === "charge" || b.phase === "warn") e.heading = rotateToward(e.heading, Math.atan2(b.dx, b.dz), 5 * dt);
-    else if (moving && Math.hypot(e.vx, e.vz) > 0.5) e.heading = rotateToward(e.heading, Math.atan2(e.vx, e.vz), 1.5 * dt);
-    else e.heading = rotateToward(e.heading, Math.atan2(dx, dz), 1.2 * dt);
-  }
-
-  _bossVolley(e, p) {
-    const g = this.game;
-    const def = e.def.volley;
-    const base = Math.atan2(p.pos.x - e.x, p.pos.z - e.z);
-    const d = Math.hypot(p.pos.x - e.x, p.pos.z - e.z);
-    e.model.updateMatrixWorld(true);
-    for (let k = 0; k < def.count; k++) {
-      const a = base + (k - (def.count - 1) / 2) * def.spread;
-      const muzzle = e.model.getObjectByName(k % 2 ? "muzzle1" : "muzzle0");
-      const from = muzzle.getWorldPosition(new THREE.Vector3());
-      const dir = { x: Math.sin(a), y: 0, z: Math.cos(a) };
-      g.projectiles.fireBullet(
-        from,
-        { x: e.x + dir.x * d, y: 1.2, z: e.z + dir.z * d },
-        def.shellSpeed, def.damage * e.dmgMul, def.blastRadius
-      );
-      g.vfx.muzzleFlash(from, dir, 1.3);
-    }
-    g.sfx("bossShot");
-  }
-
-  _bossRain(e) {
-    const g = this.game;
-    const def = e.def.rain;
-    const p = g.player.pos;
-    const lim = CFG.arena.radius - 2;
-    for (let k = 0; k < def.count; k++) {
-      const a = Math.random() * Math.PI * 2;
-      const rr = k === 0 ? 0 : Math.sqrt(Math.random()) * def.scatter;
-      let tx = p.x + Math.cos(a) * rr;
-      let tz = p.z + Math.sin(a) * rr;
-      const r = Math.hypot(tx, tz);
-      if (r > lim) {
-        tx *= lim / r;
-        tz *= lim / r;
-      }
-      g.projectiles.fireMortar({ x: e.x, y: 4.2, z: e.z }, tx, tz, def.flight, def.blastRadius, def.damage * e.dmgMul);
-    }
-    g.sfx("mortar");
-  }
-
-  _summon(e) {
-    const g = this.game;
-    const n = e.def.summon.count;
-    for (let k = 0; k < n; k++) {
-      const a = (k / n) * Math.PI * 2 + e.age;
-      let x = e.x + Math.cos(a) * (e.r + 3);
-      let z = e.z + Math.sin(a) * (e.r + 3);
-      const r = Math.hypot(x, z);
-      if (r > CFG.director.spawnRadius) {
-        x *= CFG.director.spawnRadius / r;
-        z *= CFG.director.spawnRadius / r;
-      }
-      this.spawn("drone", x, z, e.wave);
-      g.vfx.burst({ x, y: 1.6, z }, 0.6);
-    }
-    g.sfx("summon");
   }
 
   // ---------- 接触判定（碰撞分离之前） ----------
