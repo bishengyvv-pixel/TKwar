@@ -155,3 +155,10 @@ npm run golden                # 重建 golden JSON（只在明确要改行为时
 - `src/render/toon.js`（376 行）→ `src/render/toon/{palette,materials,outline,geometry,vertex,index}.js`（63/103/56/119/43/6 行），原 `toon.js` 只留一行转发（`export * from "./toon/index.js"`），30 余处 import 一行不用改。
 - 23 个导出逐一核对无遗漏、无重复；`instancedWithOutline` 只留在 outline.js。
 - 验证：npm test 106/106；npm run smoke 与基线一致（draw calls 64、tris 66,340）；dist/game.js 620,747 B；标题页截图与拆分前观感一致。
+
+### P8d 记录
+
+- `src/core/audio.js`（239 行）→ `src/core/audio/{recipes,synth,engine,index}.js`：配方表（MIN_GAP + 18 个音效）、单音符/噪声合成、引擎声、AudioSys 编排；`audio.js` 只留一行转发。
+- 语义不变：`_tone/_noise` 作为薄封装保留，配方函数一行未改；AudioContext 仍首次用户操作时创建。
+- 验证：npm test 106/106；npm run smoke 与基线一致（draw calls 64、tris 66,340）；dist/game.js 620,865 B。
+- 至此 P8 完成：src 下最大文件 204 行（enemies.js），全部 ≤ 220 行目标。
