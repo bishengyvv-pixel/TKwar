@@ -50,3 +50,16 @@ npm run golden                # 重建 golden JSON（只在明确要改行为时
 
 构造这些快照的代码在 `tests/golden/snapshots.mjs`，生成脚本是 `scripts/golden.mjs`。
 重构时如果改了 `waveSpec`、升级数值或伤害公式而**没有**同步 `--update`，`npm test` 会失败——这是有意为之。
+
+## 阶段进度
+
+| 阶段 | 内容 | 验证 | 提交 |
+| --- | --- | --- | --- |
+| P0 | 冒烟固化成 `scripts/smoke.mjs`，golden 基线，`?seed=` 可复现种子 | test 36/36；smoke 快照一致；产物 613,736 B | `eb1fb97` |
+| P1 | 抽出 `src/sim/`：`waves/{wave-plan,spawn-point,scheduler,director}`、`score`、`combat/damage`；删除 `game/{director,score,damage}.js` | test 40/40；smoke 快照一致（draw calls 64）；产物 614,133 B（+0.06%） | 见下一次提交 |
+
+### P1 记录
+
+- 波次三件事被拆开：**规格**（`waveSpec`，纯函数）、**出生点**（`spawnPoint`，纯函数）、**节奏**（`SpawnScheduler`，只认注入的 `pickPoint` / `spawn` 回调）。`Director` 退化成把三者接到 `game` 上的薄壳。
+- **顺手修复的 bug**：旧 `director.update` 在出生点 12 次失败时只设 `delayed` 而没出队，导致同一只敌人被刷两次、`remaining` 多算一只。现在兜底分支先 `queue.shift()` 再延后 0.5s 刷出，`tests/scheduler.test.js` 有专门用例锁死这个行为。
+- 新增 4 个调度器测试（正常间隔、同屏上限推迟、兜底不重复、reset），单测从 36 → 40。

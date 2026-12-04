@@ -1,7 +1,7 @@
 // 敌人与 Boss：生成、AI、接触判定、碰撞分离、受伤与死亡。
 import * as THREE from "three";
 import { CFG } from "../config.js";
-import { enemyScale, splashDamage } from "./damage.js";
+import { enemyScale, splashDamage } from "../sim/combat/damage.js";
 import { damp, rotateToward, clampToArena } from "../core/math.js";
 import { PALETTE, toonMat, toonVertexMat, setFlash } from "../render/toon.js";
 import {

@@ -1,8 +1,8 @@
 // characterization 快照的构造器：脚本生成基线与测试比对共用同一份逻辑。
 // 重构期间这些数值必须保持不变（除非计划里明确写了要改）。
-import { waveSpec, concurrentCap, spawnInterval } from "../../src/game/director.js";
+import { waveSpec, concurrentCap, spawnInterval } from "../../src/sim/waves/wave-plan.js";
 import { UPGRADES, EMERGENCY, makePlayerStats, applyUpgrade, rollChoices } from "../../src/game/upgrades.js";
-import { splashDamage, enemyScale } from "../../src/game/damage.js";
+import { splashDamage, enemyScale } from "../../src/sim/combat/damage.js";
 import { makeRng } from "../../src/core/rng.js";
 
 // 波次规格：1–15 波（含 3 个 Boss 波）的完整清单 + 上限 + 间隔

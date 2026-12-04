@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { waveSpec, concurrentCap, spawnInterval, spawnPoint } from "../src/game/director.js";
+import { waveSpec, concurrentCap, spawnInterval } from "../src/sim/waves/wave-plan.js";
+import { spawnPoint } from "../src/sim/waves/spawn-point.js";
 import { makeRng } from "../src/core/rng.js";
 import { CFG } from "../src/config.js";
 

@@ -1,5 +1,5 @@
 // 伤害公式。纯函数，不依赖 Three.js。
-import { CFG } from "../config.js";
+import { CFG } from "../../config.js";
 
 // 爆炸伤害：中心为满值，边缘衰减到 splashEdge 倍，圈外为 0
 export function splashDamage(base, dist, radius) {

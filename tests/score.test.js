@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { Score } from "../src/game/score.js";
+import { Score } from "../src/sim/score.js";
 
 test("击杀按连击倍率计分（本次击杀计入连击）", () => {
   const s = new Score();

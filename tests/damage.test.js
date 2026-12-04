@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { splashDamage, enemyScale } from "../src/game/damage.js";
+import { splashDamage, enemyScale } from "../src/sim/combat/damage.js";
 
 test("爆炸伤害中心为满值、边缘 30%、圈外为 0", () => {
   assert.equal(splashDamage(40, 0, 4.5), 40);

@@ -2,7 +2,7 @@
 import * as THREE from "three";
 import { CFG } from "../config.js";
 import { segmentCircleT } from "../core/math.js";
-import { splashDamage } from "./damage.js";
+import { splashDamage } from "../sim/combat/damage.js";
 import { PALETTE, buildColored, toonMeshOf, toonVertexMat, glowMat, P, cyl, sph } from "../render/toon.js";
 import { SpinPool } from "../render/models.js";
 
