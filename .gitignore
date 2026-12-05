@@ -13,7 +13,7 @@ dist/
 Thumbs.db
 
 # 第三方音效素材（War Thunder 模组，版权归 Gaijin）：只在本地试听，勿提交/分发
-assets/sfx/*.ogg
+assets/sfx/**/*.ogg
 assets/sfx/samples.b64.json
 assets/sfx/embedded-demo.html
 

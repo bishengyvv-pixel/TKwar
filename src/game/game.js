@@ -112,6 +112,7 @@ export class Game {
       this.camera.setNear(this.input.down("KeyZ") ? 1 : 0);
       this.camera.update(real, this.player);
       this.vfx.nearScale = 1 + (CFG.camera.nearFlash - 1) * this.camera.near;
+      this.audio.nearAmount = this.camera.near;
     }
     this.env.setShadowCenter(this.player.model.root.position);
     this.env.update(anim, this.camera.camera);

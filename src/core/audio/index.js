@@ -2,7 +2,7 @@
 // 任何失败都不影响游戏；`?nosample=1` 可整包回到纯合成。
 import { MIN_GAP, SOUNDS } from "./recipes.js";
 import { tone, noise } from "./synth.js";
-import { createEngine, updateEngine, ensureSampleEngine } from "./engine.js";
+import { createEngine, updateEngine, ensureSampleEngine, engineStage } from "./engine.js";
 import { preload } from "./bank.js";
 import { playEvent } from "./voice.js";
 import { SAMPLE_MAP } from "./sample-map.js";
@@ -41,6 +41,10 @@ export class AudioSys {
     this.voices = new Map();
     this.voiceTotal = 0;
     this.samplePlays = {};
+    this.variantPlays = {};
+    // 近机位（按住 Z）时由 game.js 每帧写入 0..1，车内炮声层据此出现
+    this.nearAmount = 0;
+    this._engineRatio = 0;
     this._preloading = false;
   }
 
@@ -89,6 +93,7 @@ export class AudioSys {
   setEngine(ratio, on, steer = 0) {
     ensureSampleEngine(this);
     updateEngine(this, ratio, on);
+    this._engineRatio = Math.max(0, Math.min(1, ratio));
     if (this.sampleOn) updateTrack(this, ratio, steer, on);
   }
 
@@ -137,13 +142,21 @@ export class AudioSys {
 
   // 调试/验收用：当前采样状态快照
   stats() {
+    const t = this.track;
     return {
       sampleOn: this.sampleOn,
       bankReady: this.bankReady,
       bank: this.bank.size,
       failed: this.sampleFailed.slice(),
       voiceTotal: this.voiceTotal,
-      plays: { ...this.samplePlays }
+      nearAmount: this.nearAmount,
+      engineStage: engineStage(this._engineRatio),
+      engineRatio: this._engineRatio,
+      trackLayers: t
+        ? { move: t.move ? t.move.gain.gain.value : 0, scrape: t.scrape ? t.scrape.gain.gain.value : 0 }
+        : null,
+      plays: { ...this.samplePlays },
+      variants: { ...this.variantPlays }
     };
   }
 
