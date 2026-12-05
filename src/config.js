@@ -92,7 +92,11 @@ export const CFG = {
   camera: {
     back: 12.5, up: 6, lookAhead: 9, lookY: 1.6, fov: 55,
     posLambda: 6, yawLambda: 4, traumaDecay: 1.8, shakeMax: 0.8,
-    mouseSens: 0.0032, pitchMin: -0.4, pitchMax: 1.05, lookUpLift: 18, camMinY: 1.5
+    mouseSens: 0.0032, pitchMin: -0.4, pitchMax: 1.05, lookUpLift: 18, camMinY: 1.5,
+    // 按住 Z 的近机位（炮塔上方），见 docs/design/12-camera.md
+    nearBack: 4.6, nearUp: 3.05, nearFov: 62, nearPlane: 0.3, nearLambda: 14,
+    nearShake: 0.55, nearSens: 0.92, nearCenterLambda: 12, nearAlways: false,
+    nearFlash: 0.8
   },
   render: { outline: 0.06, shadowSize: 2048, shadowHalf: 45, fogNear: 70, fogFar: 230 },
   time: { maxDt: 1 / 30, clearSlow: 0.35, clearTime: 0.6, deathSlow: 0.3, deathTime: 1.5 }

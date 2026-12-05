@@ -167,3 +167,19 @@ test("玩家准星：外层环是瞄准点的投影，只随瞄准点走、不�
   buildHudModel(g, m);
   assert.equal(m.aim.on, false);
 });
+
+test("近机位：炮口参考距离下限 10，贴脸时外环不会放大", () => {
+  const g = fakeGame();
+  const seen = [];
+  g.camera.worldToScreen = (x, y, z, out) => {
+    seen.push({ x, y, z });
+    out.x = 50;
+    out.y = 50;
+    return true;
+  };
+  g.player.aim = { x: 1, y: 1.2, z: 7 }; // 距车 5 单位
+  buildHudModel(g);
+  const gun = seen[seen.length - 1];
+  // 车在 (1,2)，朝 +z：参考点应落在 z = 2 + 10
+  assert.ok(Math.abs(gun.z - 12) < 1e-6, `炮口参考点 z=${gun.z}`);
+});

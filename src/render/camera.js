@@ -13,13 +13,35 @@ export class ChaseCamera {
     this.center = { x: 0, z: 0 };
     this.pos = new THREE.Vector3();
     this.look = new THREE.Vector3();
+    this.near = 0; // 近机位混合 0..1（按住 Z 时趋近 1）
+    this.nearHold = 0; // 本帧是否按住 Z（nearAlways 时语义取反）
     this._tp = new THREE.Vector3();
     this._tl = new THREE.Vector3();
+    this._dir = new THREE.Vector3();
     this._ray = new THREE.Raycaster();
     this._ndc = new THREE.Vector2();
   }
 
-  // 以平滑后的车体位置为圆心，按当前朝向与俯仰算出机位与注视点
+  // 按下/松开 Z 时由 game 每帧写入 0/1；nearAlways=true 时语义反转
+  setNear(v) {
+    this.nearHold = v ? 1 : 0;
+  }
+
+  // 由 blend 插值 FOV 与近裁剪面，避免近距离切进炮塔
+  _lens() {
+    const C = CFG.camera;
+    const fov = C.fov + (C.nearFov - C.fov) * this.near;
+    const plane = 0.5 + (C.nearPlane - 0.5) * this.near;
+    const cam = this.camera;
+    if (Math.abs(cam.fov - fov) > 1e-4 || Math.abs(cam.near - plane) > 1e-4) {
+      cam.fov = fov;
+      cam.near = plane;
+      cam.updateProjectionMatrix();
+    }
+  }
+
+  // 以平滑后的车体位置为圆心，按当前朝向与俯仰算出机位与注视点。
+  // 视线方向由远机位决定，近机位只沿反方向推轨 — 位置与朝向解耦，前移时画面不点头。
   _targets() {
     const C = CFG.camera;
     const fx = Math.sin(this.yaw);
@@ -30,8 +52,20 @@ export class ChaseCamera {
     // 负俯仰（抬头看天）时相机不能钻进地面：压到最低高度，改抬高注视点
     const py = Math.max(C.camMinY, dist * Math.sin(el));
     const lift = el < 0 ? -el * C.lookUpLift : 0;
-    this._tp.set(this.center.x - fx * back, py, this.center.z - fz * back);
-    this._tl.set(this.center.x + fx * C.lookAhead, C.lookY + lift, this.center.z + fz * C.lookAhead);
+
+    const farX = this.center.x - fx * back;
+    const farZ = this.center.z - fz * back;
+    const lookX = this.center.x + fx * C.lookAhead;
+    const lookY = C.lookY + lift;
+    const lookZ = this.center.z + fz * C.lookAhead;
+
+    this._dir.set(lookX - farX, lookY - py, lookZ - farZ).normalize();
+
+    const n = this.near;
+    const nearX = this.center.x - fx * C.nearBack;
+    const nearZ = this.center.z - fz * C.nearBack;
+    this._tp.set(farX + (nearX - farX) * n, py + (C.nearUp - py) * n, farZ + (nearZ - farZ) * n);
+    this._tl.copy(this._tp).addScaledVector(this._dir, 20);
   }
 
   snap(player) {
@@ -39,7 +73,10 @@ export class ChaseCamera {
     this.pitch = Math.atan2(CFG.camera.up, CFG.camera.back);
     this.center.x = player.pos.x;
     this.center.z = player.pos.z;
+    this.near = 0;
+    this.nearHold = 0;
     this._targets();
+    this._lens();
     this.pos.copy(this._tp);
     this.look.copy(this._tl);
     this.trauma = 0;
@@ -51,17 +88,24 @@ export class ChaseCamera {
   applyLook(dx, dy) {
     if (dx === 0 && dy === 0) return;
     const C = CFG.camera;
-    this.yaw = wrapAngle(this.yaw - dx * C.mouseSens);
-    this.pitch = clamp(this.pitch + dy * C.mouseSens * 0.6, C.pitchMin, C.pitchMax);
+    const sens = C.mouseSens * (1 + (C.nearSens - 1) * this.near);
+    this.yaw = wrapAngle(this.yaw - dx * sens);
+    this.pitch = clamp(this.pitch + dy * sens * 0.6, C.pitchMin, C.pitchMax);
   }
 
   update(dt, player) {
     const C = CFG.camera;
+    const target = C.nearAlways ? 1 - this.nearHold : this.nearHold;
+    const nb = 1 - Math.exp(-C.nearLambda * dt);
+    this.near += (target - this.near) * nb;
+    if (Math.abs(this.near - target) < 1e-4) this.near = target;
     if (!this.mouseLook) this.yaw = dampAngle(this.yaw, player.heading, C.yawLambda, dt);
-    const k = 1 - Math.exp(-C.posLambda * dt);
+    const lambda = C.posLambda + (C.nearCenterLambda - C.posLambda) * this.near;
+    const k = 1 - Math.exp(-lambda * dt);
     this.center.x += (player.pos.x - this.center.x) * k;
     this.center.z += (player.pos.z - this.center.z) * k;
     this._targets();
+    this._lens();
     this.pos.copy(this._tp);
     this.look.copy(this._tl);
     if (this.trauma > 0) this.trauma = Math.max(0, this.trauma - C.traumaDecay * dt);
@@ -72,6 +116,8 @@ export class ChaseCamera {
   orbit(dt, player) {
     this.orbitAngle = (this.orbitAngle || 0.7) + dt * 0.2;
     const a = this.orbitAngle;
+    this.near = 0;
+    this._lens();
     this.center.x = player.pos.x;
     this.center.z = player.pos.z;
     this.pos.set(player.pos.x + Math.sin(a) * 16, 7, player.pos.z + Math.cos(a) * 16);
@@ -85,7 +131,8 @@ export class ChaseCamera {
     cam.position.copy(this.pos);
     cam.lookAt(this.look);
     if (this.trauma > 0) {
-      const s = this.trauma * this.trauma * CFG.camera.shakeMax;
+      const amp = 1 + (CFG.camera.nearShake - 1) * this.near;
+      const s = this.trauma * this.trauma * CFG.camera.shakeMax * amp;
       cam.position.x += (Math.random() * 2 - 1) * s;
       cam.position.y += (Math.random() * 2 - 1) * s * 0.6;
       cam.position.z += (Math.random() * 2 - 1) * s;

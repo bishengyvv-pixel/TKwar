@@ -106,8 +106,9 @@ export function buildHudModel(game, out = createHudModel()) {
     const ax = aim.x - p.pos.x;
     const az = aim.z - p.pos.z;
     const horiz = Math.hypot(ax, az);
+    // 近机位下真实瞄准距离会缩到 5 单位左右；下限 10 让外环不至于贴脸放大
     let gunDist = horiz;
-    if (!(gunDist > 4)) gunDist = 26;
+    if (!(gunDist > 10)) gunDist = 10;
     if (gunDist > 90) gunDist = 90;
     const gyaw = p.turretYaw;
     const gpitch = p.gunPitch || 0;

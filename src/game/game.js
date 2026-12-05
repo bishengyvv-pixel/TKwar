@@ -108,7 +108,11 @@ export class Game {
     this.vfx.update(anim, this.camera.camera);
     this.wrecks.update(anim);
     if (this.state === "TITLE") this.camera.orbit(real, this.player);
-    else if (playing) this.camera.update(real, this.player);
+    else if (playing) {
+      this.camera.setNear(this.input.down("KeyZ") ? 1 : 0);
+      this.camera.update(real, this.player);
+      this.vfx.nearScale = 1 + (CFG.camera.nearFlash - 1) * this.camera.near;
+    }
     this.env.setShadowCenter(this.player.model.root.position);
     this.env.update(anim, this.camera.camera);
     this.hud.update(anim);

@@ -189,6 +189,7 @@ export const effects = {
   // 炮口焰：亮球 + 前喷火花 + 一小团烟
   muzzleFlash(pos, dir, size = 1) {
     const F = PALETTE.fx;
+    size *= this.nearScale || 1;
     this._flash(F.fire, pos.x, pos.y, pos.z, 0.75 * size, 0.2 * size, 0.09);
     for (let i = 0; i < 5; i++) {
       const sp = rand(10, 24) * size;

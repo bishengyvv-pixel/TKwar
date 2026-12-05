@@ -22,3 +22,5 @@ docs/gamesound/
 
 # 音效提取工具链依赖的二进制解码库
 tools/audio/*.dll
+# 本地音效素材包（Tiger 引擎采样，版权归原站，只本地试听）
+docs/audio/tiger/
