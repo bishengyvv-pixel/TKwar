@@ -94,7 +94,7 @@ export const CFG = {
     posLambda: 6, yawLambda: 4, traumaDecay: 1.8, shakeMax: 0.8,
     mouseSens: 0.0032, pitchMin: -0.4, pitchMax: 1.05, lookUpLift: 18, camMinY: 1.5,
     // 按住 Z 的近机位（炮塔上方），见 docs/design/12-camera.md
-    nearBack: 1.2, nearUp: 2.9, nearFov: 62, nearPlane: 0.3, nearLambda: 14,
+    nearBack: 0.78, nearUp: 2.6, nearSide: 0.32, nearFov: 62, nearPlane: 0.3, nearLambda: 14,
     nearShake: 0.55, nearSens: 0.92, nearCenterLambda: 12, nearAlways: false,
     nearFlash: 0.8
   },

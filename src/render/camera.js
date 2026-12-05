@@ -70,8 +70,8 @@ export class ChaseCamera {
     this._dir.set(lookX - farX, lookY - py, lookZ - farZ).normalize();
 
     const n = this.near;
-    const nearX = this.center.x - fx * C.nearBack;
-    const nearZ = this.center.z - fz * C.nearBack;
+    const nearX = this.center.x - fx * C.nearBack - fz * C.nearSide;
+    const nearZ = this.center.z - fz * C.nearBack + fx * C.nearSide;
     this._tp.set(farX + (nearX - farX) * n, py + (C.nearUp - py) * n, farZ + (nearZ - farZ) * n);
     this._tl.copy(this._tp).addScaledVector(this._dir, 20);
   }

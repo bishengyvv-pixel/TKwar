@@ -23,12 +23,13 @@ test("远机位：默认停在车后 12.5、高 6", () => {
   assert.ok(Math.abs(cam._tp.z + C.back) < 1e-6);
 });
 
-test("近机位：炮塔顶部上方，车后 1.2、高 2.9", () => {
+test("近机位：车长塔正上方，车后 0.78、左偏 0.32、高 2.6", () => {
   const cam = rig();
   cam.near = 1;
   cam._targets();
-  assert.ok(Math.abs(cam._tp.y - C.nearUp) < 1e-6);
-  assert.ok(Math.abs(cam._tp.z + C.nearBack) < 1e-6);
+  assert.ok(Math.abs(cam._tp.y - C.nearUp) < 1e-6, "高度取 nearUp");
+  assert.ok(Math.abs(cam._tp.z + C.nearBack) < 1e-6, "车后取 nearBack");
+  assert.ok(Math.abs(cam._tp.x + C.nearSide) < 1e-6, "yaw=0 时左侧偏移即 -nearSide");
 });
 
 test("前移只推轨：视线方向在两套机位下一致", () => {

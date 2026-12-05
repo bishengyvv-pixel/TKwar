@@ -156,7 +156,7 @@ TITLE ──开始──► PLAYING（HUD）
 | 前进 / 后退 | W / S | PLAYING | 车体沿朝向前后 |
 | 左转 / 右转 | A / D | PLAYING | 车体转向，不是平移 |
 | 瞄准 | 鼠标 | PLAYING | 指针锁定；准星固定屏幕中心 |
-| 切换近机位 | Z | PLAYING | 按一次推到炮塔顶部，再按一次回位，见 [12-camera.md](12-camera.md) |
+| 切换近机位 | Z | PLAYING | 按一次推到炮塔顶部的车长塔上方，再按一次回位，见 [12-camera.md](12-camera.md) |
 | 主炮 | 左键 | PLAYING | 按住可连发，受装填限制 |
 | 机枪 | 右键 / 空格 | PLAYING | 按住连射 |
 | 暂停 | Esc / P | PLAYING | 同时释放指针锁定 |
