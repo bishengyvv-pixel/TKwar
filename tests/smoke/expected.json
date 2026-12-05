@@ -75,7 +75,7 @@
         {
           "type": "drone",
           "hp": 22,
-          "x": -10.3,
+          "x": -10.4,
           "z": 43.6
         }
       ],
@@ -125,7 +125,7 @@
         }
       ],
       "drawCalls": 66,
-      "triangles": 65995
+      "triangles": 66153
     },
     "moved": {
       "state": "PLAYING",
@@ -135,7 +135,7 @@
       "x": 0,
       "z": 5.38,
       "heading": 0,
-      "turretYaw": 0,
+      "turretYaw": 0.001,
       "speed": 4.324,
       "hp": 95,
       "maxHp": 100,
@@ -159,7 +159,7 @@
         {
           "type": "drone",
           "hp": 22,
-          "x": -5.4,
+          "x": -5.6,
           "z": 23.8
         },
         {
@@ -175,8 +175,8 @@
           "z": 38.7
         }
       ],
-      "drawCalls": 69,
-      "triangles": 67539
+      "drawCalls": 70,
+      "triangles": 67519
     },
     "fired": {
       "state": "PLAYING",
@@ -210,25 +210,25 @@
         {
           "type": "drone",
           "hp": 22,
-          "x": 6.4,
-          "z": 17.6
+          "x": -8.1,
+          "z": 16.9
         },
         {
           "type": "drone",
           "hp": 22,
-          "x": 6.3,
-          "z": 17.2
+          "x": 6.4,
+          "z": 17.5
         },
         {
           "type": "drone",
           "hp": 22,
           "x": -20.9,
-          "z": 20
+          "z": 20.1
         },
         {
           "type": "drone",
           "hp": 22,
-          "x": -12.7,
+          "x": -12.6,
           "z": 39.4
         },
         {
@@ -239,7 +239,7 @@
         }
       ],
       "drawCalls": 69,
-      "triangles": 67707
+      "triangles": 67695
     },
     "final": {
       "state": "PLAYING",
@@ -249,9 +249,9 @@
       "x": 0,
       "z": 6.012,
       "heading": 0,
-      "turretYaw": 0,
+      "turretYaw": -0.006,
       "speed": 0,
-      "hp": 20,
+      "hp": 25,
       "maxHp": 100,
       "alive": true,
       "shieldLevel": 0,
@@ -273,32 +273,32 @@
         {
           "type": "drone",
           "hp": 22,
-          "x": 6.4,
-          "z": 17.7
+          "x": -8.1,
+          "z": 16.9
         },
         {
           "type": "drone",
           "hp": 22,
           "x": 6.4,
+          "z": 17.5
+        },
+        {
+          "type": "drone",
+          "hp": 22,
+          "x": -9,
+          "z": 15.2
+        },
+        {
+          "type": "drone",
+          "hp": 22,
+          "x": -5.2,
           "z": 17.3
         },
         {
           "type": "drone",
           "hp": 22,
-          "x": -11.5,
-          "z": 2.2
-        },
-        {
-          "type": "drone",
-          "hp": 22,
-          "x": -5.6,
-          "z": 18.4
-        },
-        {
-          "type": "drone",
-          "hp": 22,
           "x": 27.5,
-          "z": 8.4
+          "z": 8.3
         },
         {
           "type": "drone",
@@ -314,11 +314,11 @@
         }
       ],
       "drawCalls": 67,
-      "triangles": 68075
+      "triangles": 68135
     },
     "render": {
       "calls": 67,
-      "triangles": 68075,
+      "triangles": 68135,
       "geometries": 45,
       "textures": 3
     }
