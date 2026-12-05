@@ -23,7 +23,7 @@ test("远机位：默认停在车后 12.5、高 6", () => {
   assert.ok(Math.abs(cam._tp.z + C.back) < 1e-6);
 });
 
-test("近机位：炮塔上方，车后 3.3、高 2.95", () => {
+test("近机位：炮塔顶部上方，车后 1.2、高 2.9", () => {
   const cam = rig();
   cam.near = 1;
   cam._targets();
@@ -108,4 +108,14 @@ test("近机位鼠标灵敏度轻微下降", () => {
   near.applyLook(100, 0);
   assert.ok(Math.abs(near.yaw) < Math.abs(far.yaw), "近机位转得略慢");
   assert.ok(Math.abs(near.yaw / far.yaw - C.nearSens) < 1e-6);
+});
+
+test("Z 切换：toggleNear 往返，snap 复位到默认", () => {
+  const cam = rig();
+  assert.equal(cam.nearMode, C.nearAlways);
+  assert.equal(cam.toggleNear(), !C.nearAlways);
+  assert.equal(cam.toggleNear(), C.nearAlways);
+  cam.toggleNear();
+  cam.snap(player);
+  assert.equal(cam.nearMode, C.nearAlways, "开新局回到默认机位");
 });

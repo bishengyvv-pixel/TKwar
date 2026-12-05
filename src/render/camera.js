@@ -13,8 +13,9 @@ export class ChaseCamera {
     this.center = { x: 0, z: 0 };
     this.pos = new THREE.Vector3();
     this.look = new THREE.Vector3();
-    this.near = 0; // 近机位混合 0..1（按住 Z 时趋近 1）
-    this.nearHold = 0; // 本帧是否按住 Z（nearAlways 时语义取反）
+    this.near = 0; // 近机位混合 0..1（切换模式下向目标平滑过渡）
+    this.nearHold = 0; // 目标状态：0 远机位 / 1 近机位
+    this.nearMode = CFG.camera.nearAlways; // 按 Z 切换的开关状态（true = 近机位）
     this._tp = new THREE.Vector3();
     this._tl = new THREE.Vector3();
     this._dir = new THREE.Vector3();
@@ -22,9 +23,16 @@ export class ChaseCamera {
     this._ndc = new THREE.Vector2();
   }
 
-  // 按下/松开 Z 时由 game 每帧写入 0/1；nearAlways=true 时语义反转
+  // 由 game 每帧写入目标状态（0 远机位 / 1 近机位），中间由 nearLambda 平滑；
+  // nearAlways=true 时语义反转（默认近机位，切换后拉远）。
   setNear(v) {
     this.nearHold = v ? 1 : 0;
+  }
+
+  // 按 Z 切换开关，返回切换后的状态（true = 近机位）
+  toggleNear() {
+    this.nearMode = !this.nearMode;
+    return this.nearMode;
   }
 
   // 由 blend 插值 FOV 与近裁剪面，避免近距离切进炮塔
@@ -75,6 +83,7 @@ export class ChaseCamera {
     this.center.z = player.pos.z;
     this.near = 0;
     this.nearHold = 0;
+    this.nearMode = CFG.camera.nearAlways;
     this._targets();
     this._lens();
     this.pos.copy(this._tp);

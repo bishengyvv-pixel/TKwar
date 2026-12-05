@@ -109,7 +109,9 @@ export class Game {
     this.wrecks.update(anim);
     if (this.state === "TITLE") this.camera.orbit(real, this.player);
     else if (playing) {
-      this.camera.setNear(this.input.down("KeyZ") ? 1 : 0);
+      // Z 切换近机位：按一次切过去，再按一次回来
+      if (this.input.pressed("KeyZ")) this.camera.toggleNear();
+      this.camera.setNear(this.camera.nearMode ? 1 : 0);
       this.camera.update(real, this.player);
       this.vfx.nearScale = 1 + (CFG.camera.nearFlash - 1) * this.camera.near;
       this.audio.nearAmount = this.camera.near;
