@@ -7,7 +7,7 @@
 //
 // 退出码：0 通过 / 1 不一致或启动失败。基线由重构前的实现生成，是行为等价的验收标准。
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -15,7 +15,25 @@ import { setTimeout as sleep } from "node:timers/promises";
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const DIST = join(ROOT, "dist", "index.html");
 const BASELINE = join(ROOT, "tests", "smoke", "expected.json");
-const PROFILE = join(ROOT, ".tmp-smoke-profile");
+const PROFILE = join(ROOT, ".tmp-smoke-profile-" + process.pid + "-" + Date.now());
+
+// 清掉以前异常退出留下的 profile；Windows 上常被残留 Chrome 占住，失败就跳过
+function cleanOldProfiles() {
+  let names = [];
+  try {
+    names = readdirSync(ROOT);
+  } catch (e) {
+    return;
+  }
+  for (const name of names) {
+    if (!name.startsWith(".tmp-smoke-profile")) continue;
+    try {
+      rmSync(join(ROOT, name), { recursive: true, force: true });
+    } catch (e) {
+      /* 被占用，留到下次 */
+    }
+  }
+}
 const SEED = 20261204;
 const PORT = 9400 + Math.floor(Math.random() * 90);
 const args = new Set(process.argv.slice(2));
@@ -158,6 +176,7 @@ try {
   const exe = findChrome();
   if (!exe) throw new Error("找不到 Chrome，可用 CHROME_PATH 环境变量指定");
 
+  cleanOldProfiles();
   rmSync(PROFILE, { recursive: true, force: true });
   mkdirSync(PROFILE, { recursive: true });
   chrome = spawn(exe, [
@@ -261,5 +280,13 @@ try {
   try { ws && ws.close(); } catch (e) { /* 已关闭 */ }
   killTree(chrome);
   await sleep(200);
-  rmSync(PROFILE, { recursive: true, force: true });
+  // 上一次异常退出时残留的 Chrome 会短暂占用 profile 目录，清不掉就算了
+  for (let i = 0; i < 3; i++) {
+    try {
+      rmSync(PROFILE, { recursive: true, force: true });
+      break;
+    } catch (e) {
+      await sleep(300);
+    }
+  }
 }
