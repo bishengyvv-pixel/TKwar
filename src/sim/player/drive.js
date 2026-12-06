@@ -1,7 +1,7 @@
 // 车体运动状态：位置、朝向、速度、炮塔角、击退与履带里程。
 // 纯数值逻辑（只依赖 config / core），不引用 Three.js，也不碰 DOM。
 import { CFG } from "../../config.js";
-import { clamp, damp, rotateToward, wrapAngle } from "../../core/math.js";
+import { clamp, damp, rotateToward, wrapAngle, angleDelta } from "../../core/math.js";
 
 const P = CFG.player;
 
@@ -53,7 +53,25 @@ export class Drive {
 
     const high = Math.abs(this.speed) > maxF * 0.6;
     const turn = P.turnRate * stats.turnMul * (high ? P.turnHighSpeed : 1);
+    const prevHeading = this.heading;
     this.heading = wrapAngle(this.heading + steer * turn * dt * (this.speed < -0.1 ? -1 : 1));
+    // 炮塔坐在车体上：车体转向会带着炮塔一起偏（比例见 CFG.player.turretDrag），
+    // 随后 aimTurret() 再按 turretRate 把它修回瞄准方向 —— 转向时炮塔先被车身带走、再追回来。
+    // 偏差到 turretLagMax 就不再继续拖，避免长按转向键把炮塔甩到车后。
+    const drag = angleDelta(prevHeading, this.heading);
+    if (drag !== 0) {
+      const next = wrapAngle(this.turretYaw + drag * P.turretDrag);
+      const dx = this.aim.x - this.pos.x;
+      const dz = this.aim.z - this.pos.z;
+      let capped = false;
+      if (Math.hypot(dx, dz) > 2) {
+        const want = Math.atan2(dx, dz);
+        const errNow = Math.abs(wrapAngle(want - this.turretYaw));
+        const errNext = Math.abs(wrapAngle(want - next));
+        capped = errNext > P.turretLagMax && errNext > errNow;
+      }
+      if (!capped) this.turretYaw = next;
+    }
 
     const px = this.pos.x;
     const pz = this.pos.z;

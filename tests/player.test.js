@@ -6,6 +6,7 @@ import { Weapons } from "../src/sim/player/weapons.js";
 import { readControls } from "../src/game/player/controller.js";
 import { makePlayerStats } from "../src/game/upgrades.js";
 import { CFG } from "../src/config.js";
+import { wrapAngle } from "../src/core/math.js";
 
 const P = CFG.player;
 
@@ -85,6 +86,38 @@ test("倒车时转向左右互换", () => {
   back.speed = -2;
   back.step(0.1, { throttle: 0, steer: 1 }, s, freeWorld());
   assert.ok(back.heading < 0 && fwd.heading > 0);
+});
+
+test("车体转向连带炮塔：按 turretDrag 比例带走", () => {
+  const d = new Drive();
+  d.aim.x = 0;
+  d.aim.z = 100;
+  const h0 = d.heading;
+  const t0 = d.turretYaw;
+  d.step(0.1, { throttle: 0, steer: 1 }, stats(), freeWorld());
+  const dHead = wrapAngle(d.heading - h0);
+  const dTurret = wrapAngle(d.turretYaw - t0);
+  assert.ok(Math.abs(dHead) > 1e-3);
+  assert.ok(Math.abs(dTurret - dHead * P.turretDrag) < 1e-9);
+});
+
+test("偏差到 turretLagMax 后不再继续被带走", () => {
+  const d = new Drive();
+  d.aim.x = 0;
+  d.aim.z = 100;
+  d.turretYaw = P.turretLagMax + 0.15;
+  const t0 = d.turretYaw;
+  d.step(0.1, { throttle: 0, steer: 1 }, stats(), freeWorld());
+  assert.equal(d.turretYaw, t0);
+});
+
+test("倒车转向时炮塔同样被带着走", () => {
+  const d = new Drive();
+  d.speed = -3;
+  d.step(0.1, { throttle: 0, steer: 1 }, stats(), freeWorld());
+  assert.ok(d.heading < 0);
+  assert.ok(d.turretYaw < 0);
+  assert.ok(Math.abs(d.turretYaw) < Math.abs(d.heading));
 });
 
 test("撞墙：实际位移不足时速度指数衰减", () => {
