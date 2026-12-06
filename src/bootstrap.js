@@ -3,6 +3,8 @@ import { Game } from "./game/game.js";
 import { installDebug } from "./game/debug.js";
 import { NO_WEBGL, showFatal } from "./ui/fatal.js";
 import { runLineup } from "./dev/lineup.js";
+import { enterRange } from "./dev/range.js";
+import { enterBench } from "./dev/bench.js";
 
 // ?nowebgl 仅用于验证提示面板
 function webglAvailable() {
@@ -34,4 +36,14 @@ export function boot() {
     return;
   }
   installDebug(game);
+  // ?range：受击测试台（默认）与靶场（&mode=drive），见 docs/design/16-hitlab.md
+  if (location.search.indexOf("range") >= 0) {
+    const drive = /[?&]mode=drive\b/.test(location.search);
+    try {
+      if (drive) enterRange(game);
+      else enterBench(game);
+    } catch (e) {
+      showFatal("测试台启动失败：" + (e && e.message ? e.message : e));
+    }
+  }
 }

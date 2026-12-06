@@ -12,6 +12,8 @@ import { writeSave } from "./storage.js";
 export class Game {
   constructor(canvas) {
     this.canvas = canvas;
+    // 靶场模式（?range）：不刷波次、敌人冻结，见 dev/range.js
+    this.rangeMode = false;
     createParts(this, canvas);
     bindWindowEvents(this, canvas);
     // 玩家阵亡是一次性事件：受伤处只广播，表现与状态在这里接
@@ -83,15 +85,20 @@ export class Game {
     this.last = now;
     this._keys();
 
-    if (this.state === "PLAYING") {
+    if (this.state === "PLAYING" && !this.benchMode) {
       this._updatePhase(real, real * this.timeScale);
     }
     const playing = this.state === "PLAYING";
     if (playing) {
       const dt = real * this.timeScale;
-      this.camera.applyLook(this.input.lookDX, this.input.lookDY);
-      this.player.update(dt, this.input, this.world);
-      this.enemies.update(dt);
+      if (this.benchMode) {
+        // 受击测试台：车固定、相机由测试台驱动（16-hitlab.md §9）
+        this.bench.update(real);
+      } else {
+        this.camera.applyLook(this.input.lookDX, this.input.lookDY);
+        this.player.update(dt, this.input, this.world);
+      }
+      if (!this.rangeMode) this.enemies.update(dt);
       this.projectiles.update(dt);
       this.pickups.update(dt);
       this.score.update(dt);
@@ -108,7 +115,7 @@ export class Game {
     this.vfx.update(anim, this.camera.camera);
     this.wrecks.update(anim);
     if (this.state === "TITLE") this.camera.orbit(real, this.player);
-    else if (playing) {
+    else if (playing && !this.benchMode) {
       // Z 切换近机位：按一次切过去，再按一次回来
       if (this.input.pressed("KeyZ")) this.camera.toggleNear();
       this.camera.setNear(this.camera.nearMode ? 1 : 0);

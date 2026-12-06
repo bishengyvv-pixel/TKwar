@@ -129,7 +129,6 @@ test("命中点落在车体外：按爆炸/机枪规则扣结构", () => {
 test("命中面与射向：从后往前打选 rear，从下往上打选 bottom", () => {
   assert.equal(faceOf({ x: 0, y: 0, z: 1 }), "rear");
   assert.equal(faceOf({ x: 0, y: 1, z: 0 }), "bottom");
-  const st = createModuleState();
   const p = pickModule({ x: 0, y: 0.8, z: -0.9 }, POS, 0, 0);
   assert.equal(p.id, "engine");
   assert.ok(MODULES[p.id].hp > 0);

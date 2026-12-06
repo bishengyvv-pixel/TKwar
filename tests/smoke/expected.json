@@ -114,7 +114,7 @@
         {
           "type": "drone",
           "hp": 22,
-          "x": -34.5,
+          "x": -34.6,
           "z": 12.8
         },
         {
@@ -125,7 +125,7 @@
         }
       ],
       "drawCalls": 60,
-      "triangles": 64083
+      "triangles": 64241
     },
     "moved": {
       "state": "PLAYING",
@@ -159,8 +159,8 @@
         {
           "type": "drone",
           "hp": 22,
-          "x": -24.1,
-          "z": 9.3
+          "x": -24.2,
+          "z": 9.1
         },
         {
           "type": "drone",
@@ -170,7 +170,7 @@
         }
       ],
       "drawCalls": 59,
-      "triangles": 64197
+      "triangles": 64347
     },
     "fired": {
       "state": "PLAYING",
@@ -182,7 +182,7 @@
       "heading": 0,
       "turretYaw": 0,
       "speed": 0,
-      "hp": 154,
+      "hp": 156,
       "maxHp": 160,
       "alive": true,
       "shieldLevel": 0,
@@ -204,14 +204,14 @@
         {
           "type": "drone",
           "hp": 22,
-          "x": 1.2,
-          "z": 16
+          "x": -5.6,
+          "z": -9.9
         },
         {
           "type": "drone",
           "hp": 22,
-          "x": 10.8,
-          "z": -5.4
+          "x": 12.8,
+          "z": 2.7
         },
         {
           "type": "drone",
@@ -226,8 +226,8 @@
           "z": 19.8
         }
       ],
-      "drawCalls": 58,
-      "triangles": 64389
+      "drawCalls": 56,
+      "triangles": 64177
     },
     "final": {
       "state": "PLAYING",
@@ -261,20 +261,20 @@
         {
           "type": "drone",
           "hp": 22,
-          "x": 11.3,
-          "z": -4.4
+          "x": 13.8,
+          "z": 2.6
         },
         {
           "type": "drone",
           "hp": 22,
-          "x": -11.8,
-          "z": -3.9
+          "x": -6.3,
+          "z": 13.9
         },
         {
           "type": "drone",
           "hp": 22,
-          "x": -8.5,
-          "z": -8.3
+          "x": -8.7,
+          "z": -8.6
         },
         {
           "type": "drone",
@@ -283,12 +283,12 @@
           "z": 9.1
         }
       ],
-      "drawCalls": 58,
-      "triangles": 64341
+      "drawCalls": 62,
+      "triangles": 66065
     },
     "render": {
-      "calls": 58,
-      "triangles": 64341,
+      "calls": 62,
+      "triangles": 66065,
       "geometries": 45,
       "textures": 3
     }

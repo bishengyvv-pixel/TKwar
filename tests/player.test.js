@@ -177,8 +177,7 @@ test("操作映射：W/S 与 A/D，死亡时不接受输入", () => {
 test("机枪弹链：打空 60 发进入换弹，换弹期间不能射击", () => {
   const w = new Weapons();
   const s2 = stats();
-  let shots = 0;
-  const actions = { cannon: () => {}, mg: () => { shots++; } };
+  const actions = { cannon: () => {}, mg: () => {} };
   const MG = CFG.mg;
   let fired = 0;
   for (let i = 0; i < 400 && fired < MG.ammo; i++) {

@@ -33,7 +33,7 @@ export function hurtPlayer(game, amount, sx, sz, opts = {}) {
   const res = p.takeDamage(ev);
 
   if (res.absorbed) {
-    game.vfx.shieldPop(p.pos);
+    if (!game.benchMode) game.vfx.shieldPop(p.pos);
     game.sfx("shield");
     return 0;
   }
@@ -41,26 +41,30 @@ export function hurtPlayer(game, amount, sx, sz, opts = {}) {
   const dealt = res.dealt || 0;
   if (dealt > 0) {
     game.score.noteDamage();
-    game.camera.addTrauma(Math.min(0.6, 0.18 + dealt * 0.006));
+    if (!game.benchMode) game.camera.addTrauma(Math.min(0.6, 0.18 + dealt * 0.006));
     // 击穿才报"击穿"，未击穿的结构磨损只报数字，避免刷屏
-    game.vfx.floatText(
-      { x: ev.x, y: Math.max(1, ev.y), z: ev.z },
-      res.penetrated ? res.text + " -" + Math.round(dealt) : "-" + Math.round(dealt),
-      res.penetrated ? "hurt" : "dmg"
-    );
-    game.hud.hurtFrom(sx, sz);
+    if (!game.benchMode) {
+      game.vfx.floatText(
+        { x: ev.x, y: Math.max(1, ev.y), z: ev.z },
+        res.penetrated ? res.text + " -" + Math.round(dealt) : "-" + Math.round(dealt),
+        res.penetrated ? "hurt" : "dmg"
+      );
+      game.hud.hurtFrom(sx, sz);
+    }
     game.sfx(res.penetrated ? "hit" : "hurt");
-  } else {
+  } else if (!game.benchMode) {
     // 未击穿且不掉结构：只溅火花
     game.vfx.hitSpark({ x: ev.x, y: ev.y, z: ev.z }, 0xffd27a);
   }
 
   if (res.broke) {
     const name = MODULES[res.broke] ? MODULES[res.broke].name : res.broke;
-    game.hud.banner(BREAK_TEXT[res.broke] || name + "失效", "机动/火力受损", "warn");
     game.sfx("break");
-    game.camera.addTrauma(0.5);
-    game.vfx.burst({ x: p.pos.x, y: 1.1, z: p.pos.z }, 0.8);
+    if (!game.benchMode) {
+      game.hud.banner(BREAK_TEXT[res.broke] || name + "失效", "机动/火力受损", "warn");
+      game.camera.addTrauma(0.5);
+      game.vfx.burst({ x: p.pos.x, y: 1.1, z: p.pos.z }, 0.8);
+    }
   }
 
   if (!p.alive) game.bus.emit("player:died");

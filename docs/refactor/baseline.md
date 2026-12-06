@@ -199,3 +199,9 @@ npm run golden                # 重建 golden JSON（只在明确要改行为时
 ### 虎式 A 案 P0（2026-12-06）
 
 玩家换成虎式 H1 后重录冒烟基线：`spawned.remaining 9→4`、`queue 8→3`、敌人出生点与 `drawCalls/triangles` 均变化，属于数值与刷怪规模的预期改动；`hp` 从 25 变 100（玩家 160 血、剧本受击次序变化）。重录后 `npm run smoke` 与基线一致。
+
+### 冒烟基线重录：受击测试台（2026-12-06）
+
+- 现象：干净 HEAD（61403bc）上冒烟同样漂移（`fired.hp 154→156`、`drawCalls 58→56`、`triangles 64389→64177`、敌人位置 0.1–7 单位），`git stash -u` 后一致，说明是 61403bc 的基线没同步最后的模块化改动，不是新改动引入。
+- 处理：`npm run smoke -- --update` 重录；新基线 `state=PLAYING wave=1 phase=ACTIVE hp=147.5 score=53 enemies=4 | draw calls=62 tris=66065`。
+- 复跑一次通过；`?range` 不参与冒烟（脚本固定走正式入口）。

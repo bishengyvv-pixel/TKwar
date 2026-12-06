@@ -6,31 +6,26 @@
 // 乘员、弹药架、炮闩、观瞄、燃料留给 P1/P2（见 docs/design/15-module-damage.md §11）。
 
 import { CFG } from "../../config.js";
+import { VEHICLES, DEFAULT_VEHICLE } from "../vehicles/index.js";
 
-export const MODULE_IDS = ["turretRing", "engine", "trackL", "trackR"];
+// 模块表来自载具档案（16-hitlab.md §5）：实战默认取虎式 H1，测试台可传别的车。
+export const PROFILE = VEHICLES[DEFAULT_VEHICLE];
+export const MODULES = PROFILE.modules;
+export const ORDER = PROFILE.order;
 
-// box: [x0, y0, z0, x1, y1, z1]；armor: 前/侧/后/顶（mm）
-export const MODULES = {
-  turret: { name: "炮塔", structural: true, box: [-1.15, 1.45, -0.95, 1.15, 2.3, 1.05], armor: { front: 120, side: 80, rear: 80, top: 25 } },
-  turretRing: { name: "炮塔环", box: [-0.62, 1.15, -0.62, 0.62, 1.62, 0.62], armor: { front: 80, side: 80, rear: 80, top: 80 }, hp: 40, repair: 6 },
-  trackL: { name: "左履带", box: [-1.55, 0, -1.95, -0.95, 0.72, 1.75], armor: { front: 30, side: 30, rear: 30, top: 30 }, hp: 60, repair: 5 },
-  trackR: { name: "右履带", box: [0.95, 0, -1.95, 1.55, 0.72, 1.75], armor: { front: 30, side: 30, rear: 30, top: 30 }, hp: 60, repair: 5 },
-  engine: { name: "发动机", box: [-1, 0.3, -1.85, 1, 1.3, -0.45], armor: { front: 40, side: 40, rear: 40, top: 25 }, hp: 80, repair: 8 },
-  hullFront: { name: "车体前部", structural: true, box: [-1.1, 0.35, 0.25, 1.1, 1.35, 1.85], armor: { front: 100, side: 80, rear: 80, top: 25 } },
-  hullRear: { name: "车体后部", structural: true, box: [-1.1, 0.35, -1.9, 1.1, 1.35, -0.35], armor: { front: 80, side: 60, rear: 60, top: 25 } }
-};
-
-// 命中判定顺序：越"外层/越靠上"越先判
-const ORDER = ["turret", "turretRing", "trackL", "trackR", "engine", "hullFront", "hullRear"];
+// 可失效模块 = 带 hp 的部位；纯结构部位（车头/车尾/炮塔）只分担结构伤害
+export const MODULE_IDS = ORDER.filter((id) => MODULES[id].hp > 0);
 
 // 敌人弹种的穿深（mm），对应 15 号文档 §4.3
 export const PEN = { mg: 10, ap: 45, he: 60, boss: 140, ram: 999 };
 
-const TURRET_IDS = new Set(["turret", "turretRing"]);
-
-export function createModuleState() {
-  const state = { list: {}, brokenCount: 0 };
-  for (const id of MODULE_IDS) state.list[id] = { hp: MODULES[id].hp, max: MODULES[id].hp, broken: false };
+export function createModuleState(profile = PROFILE) {
+  const state = { list: {}, brokenCount: 0, profile };
+  for (const id of profile.order) {
+    const mod = profile.modules[id];
+    if (!mod || !(mod.hp > 0)) continue;
+    state.list[id] = { hp: mod.hp, max: mod.hp, broken: false };
+  }
   return state;
 }
 
@@ -72,15 +67,18 @@ function thicknessOf(mod, face) {
 }
 
 // 找命中模块；返回 { id, mod, face, thickness } 或 null
-export function pickModule(hit, pos, heading, turretYaw) {
+export function pickModule(hit, pos, heading, turretYaw, profile = PROFILE) {
   const p = toLocal(hit, pos, heading);
   const dirLocal = toLocal({ x: hit.x + (hit.dx || 0), y: (hit.y || 0) + (hit.dy || 0), z: hit.z + (hit.dz || 0) }, pos, heading);
   const d = { x: dirLocal.x - p.x, y: dirLocal.y - p.y, z: dirLocal.z - p.z };
-  for (const id of ORDER) {
-    const mod = MODULES[id];
-    const q = TURRET_IDS.has(id) ? unturret(p, turretYaw) : p;
+  const turretIds = profile.turretIds || [];
+  for (const id of profile.order) {
+    const mod = profile.modules[id];
+    if (!mod) continue;
+    const turn = turretIds.indexOf(id) >= 0;
+    const q = turn ? unturret(p, turretYaw) : p;
     if (contains(mod.box, q.x, q.y, q.z)) {
-      const dl = TURRET_IDS.has(id) ? unturret(d, turretYaw) : d;
+      const dl = turn ? unturret(d, turretYaw) : d;
       const face = faceOf(dl);
       return { id, mod, face, thickness: thicknessOf(mod, face), point: q };
     }
@@ -99,7 +97,10 @@ export function effectiveThickness(mod, face, dirLocal) {
 const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
 
 // 结算一次命中，返回给上层做表现的摘要
-export function resolveHit(event, modules, rng = Math.random) {
+// 兼容两种调用：resolveHit(event, state, rng) 与 resolveHit(event, state, profile, rng)
+export function resolveHit(event, modules, arg3 = Math.random, arg4) {
+  const rng = typeof arg3 === "function" ? arg3 : typeof arg4 === "function" ? arg4 : Math.random;
+  const profile = arg3 && typeof arg3 === "object" ? arg3 : modules.profile || PROFILE;
   const out = {
     penetrated: false,
     moduleId: null,
@@ -111,7 +112,7 @@ export function resolveHit(event, modules, rng = Math.random) {
     text: "未击穿"
   };
   const hit = { x: event.x, y: event.y || 0.9, z: event.z, dx: event.dx || 0, dy: event.dy || 0, dz: event.dz || 0 };
-  const pick = pickModule(hit, event.pos, event.heading, event.turretYaw || 0);
+  const pick = pickModule(hit, event.pos, event.heading, event.turretYaw || 0, profile);
   const kind = event.kind || "he";
 
   if (!pick) {
@@ -141,7 +142,7 @@ export function resolveHit(event, modules, rng = Math.random) {
 
   out.penetrated = true;
   out.text = "击穿";
-  const mod = MODULES[pick.id];
+  const mod = profile.modules[pick.id];
 
   if (!mod.structural) {
     const st = modules.list[pick.id];
