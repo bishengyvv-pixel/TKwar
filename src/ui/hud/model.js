@@ -3,6 +3,15 @@
 import { CFG } from "../../config.js";
 import { wrapAngle } from "../../core/math.js";
 import { clamp01, formatInt } from "./format.js";
+import { MODULES } from "../../sim/player/modules.js";
+
+// 模块条顺序与短名（HUD 只显示这 4 个可失效模块）
+export const MODULE_ROWS = [
+  { id: "trackL", short: "履带L" },
+  { id: "trackR", short: "履带R" },
+  { id: "engine", short: "引擎" },
+  { id: "turretRing", short: "炮塔环" }
+];
 
 export function createHudModel() {
   return {
@@ -20,6 +29,8 @@ export function createHudModel() {
     aim: { x: 50, y: 50, on: true },
     // 炮塔朝向准星（内层小环）：屏幕百分比坐标（0–100）。on=false 时隐藏。
     gun: { x: 50, y: 50, on: false, aligned: false },
+    // 模块条：4 条，ratio 剩余结构、broken 失效
+    modules: MODULE_ROWS.map((r) => ({ id: r.id, short: r.short, ratio: 1, broken: false })),
     field: { yaw: 0, x: 0, z: 0, heading: 0 },
     enemies: [],
     pickups: []
@@ -142,6 +153,17 @@ export function buildHudModel(game, out = createHudModel()) {
   out.field.x = p.pos.x;
   out.field.z = p.pos.z;
   out.field.heading = p.heading;
+
+  const mods = p.modules;
+  if (mods) {
+    for (let i = 0; i < out.modules.length; i++) {
+      const row = out.modules[i];
+      const st = mods.list[row.id];
+      row.ratio = st && st.max ? clamp01(st.hp / st.max) : 1;
+      row.broken = !!(st && st.broken);
+      row.name = MODULES[row.id] ? MODULES[row.id].name : row.short;
+    }
+  }
 
   out.enemies = game.enemies.list;
   out.pickups = game.pickups.items;

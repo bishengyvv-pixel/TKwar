@@ -59,6 +59,9 @@ export class Player {
   set shieldTimer(v) { this.combat.shieldTimer = v; }
   get shieldProgress() { return this.combat.shieldProgress; }
   get absorbed() { return this.combat.absorbed; }
+  get modules() { return this.combat.modules; }
+  get broken() { return this.combat.broken; }
+  get lastHit() { return this.combat.lastHit; }
 
   reset() {
     this.combat.reset();
@@ -146,9 +149,9 @@ export class Player {
     this.pose.kick = 1;
   }
 
-  // 返回实际扣除的装甲；护盾抵挡时返回 0 并把 absorbed 置为 true
-  takeDamage(n) {
-    return this.combat.hit(n);
+  // 命中结算：event 见 sim/player/modules.js；返回结算摘要
+  takeDamage(event) {
+    return this.combat.hit(event);
   }
 
   heal(n) {

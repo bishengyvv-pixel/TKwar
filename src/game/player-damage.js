@@ -1,23 +1,69 @@
-// 玩家受伤与死亡表现：护盾抵挡、飘字、震屏、低血提示。
-// 数值结算在 sim/player/combat.js，这里只做"游戏层"的反应。
+// 玩家受伤与死亡表现：护盾抵挡、击穿提示、模块失效播报、低血提示。
+// 数值结算在 sim/player/combat.js + sim/player/modules.js，这里只做"游戏层"的反应。
 import { CFG } from "../config.js";
+import { MODULES } from "../sim/player/modules.js";
 
-// 对玩家造成伤害：护盾抵挡不算受伤
-export function hurtPlayer(game, amount, sx, sz) {
+const BREAK_TEXT = {
+  trackL: "左履带被击毁",
+  trackR: "右履带被击毁",
+  engine: "发动机被击毁",
+  turretRing: "炮塔环被击毁"
+};
+
+// 对玩家造成一次命中：opts = { x,y,z, dx,dy,dz, kind, pen, source }
+export function hurtPlayer(game, amount, sx, sz, opts = {}) {
   const p = game.player;
   if (!p.alive || game.state !== "PLAYING") return 0;
-  const dealt = p.takeDamage(amount);
-  if (dealt > 0) {
-    game.score.noteDamage();
-    game.camera.addTrauma(Math.min(0.6, 0.2 + dealt * 0.012));
-    game.vfx.floatText({ x: p.pos.x, y: 1, z: p.pos.z }, "-" + Math.round(dealt), "hurt");
-    game.hud.hurtFrom(sx, sz);
-    game.sfx("hurt");
-    if (!p.alive) game.bus.emit("player:died");
-  } else if (p.absorbed) {
+  const ev = {
+    amount,
+    x: opts.x === undefined ? sx : opts.x,
+    y: opts.y === undefined ? 1.2 : opts.y,
+    z: opts.z === undefined ? sz : opts.z,
+    dx: opts.dx || 0,
+    dy: opts.dy || 0,
+    dz: opts.dz || 0,
+    kind: opts.kind || "he",
+    pen: opts.pen || 0,
+    source: opts.source || "unknown",
+    pos: p.pos,
+    heading: p.heading,
+    turretYaw: p.turretYaw,
+    rng: opts.rng
+  };
+  const res = p.takeDamage(ev);
+
+  if (res.absorbed) {
     game.vfx.shieldPop(p.pos);
     game.sfx("shield");
+    return 0;
   }
+
+  const dealt = res.dealt || 0;
+  if (dealt > 0) {
+    game.score.noteDamage();
+    game.camera.addTrauma(Math.min(0.6, 0.18 + dealt * 0.006));
+    // 击穿才报"击穿"，未击穿的结构磨损只报数字，避免刷屏
+    game.vfx.floatText(
+      { x: ev.x, y: Math.max(1, ev.y), z: ev.z },
+      res.penetrated ? res.text + " -" + Math.round(dealt) : "-" + Math.round(dealt),
+      res.penetrated ? "hurt" : "dmg"
+    );
+    game.hud.hurtFrom(sx, sz);
+    game.sfx(res.penetrated ? "hit" : "hurt");
+  } else {
+    // 未击穿且不掉结构：只溅火花
+    game.vfx.hitSpark({ x: ev.x, y: ev.y, z: ev.z }, 0xffd27a);
+  }
+
+  if (res.broke) {
+    const name = MODULES[res.broke] ? MODULES[res.broke].name : res.broke;
+    game.hud.banner(BREAK_TEXT[res.broke] || name + "失效", "机动/火力受损", "warn");
+    game.sfx("break");
+    game.camera.addTrauma(0.5);
+    game.vfx.burst({ x: p.pos.x, y: 1.1, z: p.pos.z }, 0.8);
+  }
+
+  if (!p.alive) game.bus.emit("player:died");
   return dealt;
 }
 
@@ -33,7 +79,7 @@ export function onPlayerDeath(game) {
   game.timeScale = CFG.time.deathSlow;
 }
 
-// 低装甲提示：跌破阈值时响一次，之后每 1.5 秒一次
+// 结构值跌破阈值时响一次，之后每 1.5 秒一次
 export function lowHpTick(game, real) {
   const p = game.player;
   const low = p.alive && p.hp < p.stats.maxHp * CFG.pickup.lowHpThreshold;

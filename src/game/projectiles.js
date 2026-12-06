@@ -43,7 +43,7 @@ export class Projectiles {
       damageProp: (o) => game.world.damageProp(o),
       barrelBlast: (x, z) => this._barrelBlast(x, z),
       noteHit: () => game.score.noteHit(),
-      hurtPlayer: (n, x, z) => game.hurtPlayer(n, x, z),
+      hurtPlayer: (n, x, z, opts) => game.hurtPlayer(n, x, z, opts),
       knockPlayer: (dx, dz, impulse) => game.player.knock(dx, dz, impulse),
       trauma: (n) => game.camera.addTrauma(n),
       sfx: (name) => game.sfx(name),
@@ -146,7 +146,7 @@ export class Projectiles {
   // ---------- 敌方弹道 ----------
 
   // 直线子弹；blast > 0 时为落地/命中爆炸的炮弹
-  fireBullet(from, to, speed, damage, blast = 0) {
+  fireBullet(from, to, speed, damage, blast = 0, kind = "mg", pen = 10, source = "enemy") {
     const dx = to.x - from.x;
     const dy = to.y - from.y;
     const dz = to.z - from.z;
@@ -154,7 +154,7 @@ export class Projectiles {
     this.bullets.push({
       x: from.x, y: from.y, z: from.z,
       vx: (dx / len) * speed, vy: (dy / len) * speed, vz: (dz / len) * speed,
-      damage, blast, life: 3.2,
+      damage, blast, life: 3.2, kind, pen, source,
       size: blast ? 0.34 : 0.17,
       len: blast ? 1.5 : 1.1
     });

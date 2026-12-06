@@ -46,7 +46,8 @@ export class Drive {
 
     // 松油门按加速率滑行，只有反向踩才用制动力
     const sameDir = this.speed === 0 || Math.sign(target) === Math.sign(this.speed);
-    const rate = thr !== 0 && sameDir ? P.accel : thr === 0 ? P.accel : P.brake;
+    const accel = P.accel * (stats.accelMul || 1);
+    const rate = thr !== 0 && sameDir ? accel : thr === 0 ? accel : P.brake;
     if (this.speed < target) this.speed = Math.min(target, this.speed + rate * dt);
     else if (this.speed > target) this.speed = Math.max(target, this.speed - rate * dt);
 

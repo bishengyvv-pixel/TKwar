@@ -1,6 +1,6 @@
 {
   "meta": {
-    "generatedAt": "2026-12-06T06:57:05.894Z",
+    "generatedAt": "2026-12-06T07:22:59.292Z",
     "note": "重构前基线；改动需有明确理由"
   },
   "result": {
@@ -13,6 +13,7 @@
       "stats": {
         "maxHp": 285,
         "speedMul": 1,
+        "accelMul": 1,
         "turnMul": 1,
         "traverseMul": 1,
         "reload": 9,
@@ -41,6 +42,7 @@
       "stats": {
         "maxHp": 160,
         "speedMul": 1,
+        "accelMul": 1,
         "turnMul": 1,
         "traverseMul": 1,
         "reload": 3.9933478124999997,
@@ -69,6 +71,7 @@
       "stats": {
         "maxHp": 160,
         "speedMul": 1,
+        "accelMul": 1,
         "turnMul": 1,
         "traverseMul": 1,
         "reload": 9,
@@ -97,6 +100,7 @@
       "stats": {
         "maxHp": 160,
         "speedMul": 1,
+        "accelMul": 1,
         "turnMul": 1,
         "traverseMul": 1,
         "reload": 9,
@@ -125,6 +129,7 @@
       "stats": {
         "maxHp": 160,
         "speedMul": 1,
+        "accelMul": 1,
         "turnMul": 1,
         "traverseMul": 1,
         "reload": 9,
@@ -153,6 +158,7 @@
       "stats": {
         "maxHp": 160,
         "speedMul": 1,
+        "accelMul": 1,
         "turnMul": 1,
         "traverseMul": 1,
         "reload": 9,
@@ -181,6 +187,7 @@
       "stats": {
         "maxHp": 160,
         "speedMul": 1.5735193600000006,
+        "accelMul": 1,
         "turnMul": 1.7490062499999994,
         "traverseMul": 1,
         "reload": 9,
@@ -209,6 +216,7 @@
       "stats": {
         "maxHp": 160,
         "speedMul": 1,
+        "accelMul": 1,
         "turnMul": 1,
         "traverseMul": 1,
         "reload": 9,
@@ -237,6 +245,7 @@
       "stats": {
         "maxHp": 160,
         "speedMul": 1,
+        "accelMul": 1,
         "turnMul": 1,
         "traverseMul": 2.1970000000000005,
         "reload": 9,
@@ -265,6 +274,7 @@
       "stats": {
         "maxHp": 160,
         "speedMul": 1,
+        "accelMul": 1,
         "turnMul": 1,
         "traverseMul": 1,
         "reload": 9,
@@ -293,6 +303,7 @@
       "stats": {
         "maxHp": 160,
         "speedMul": 1,
+        "accelMul": 1,
         "turnMul": 1,
         "traverseMul": 1,
         "reload": 9,
@@ -321,6 +332,7 @@
       "stats": {
         "maxHp": 160,
         "speedMul": 1,
+        "accelMul": 1,
         "turnMul": 1,
         "traverseMul": 1,
         "reload": 9,
@@ -347,6 +359,7 @@
       "stats": {
         "maxHp": 160,
         "speedMul": 1,
+        "accelMul": 1,
         "turnMul": 1,
         "traverseMul": 1,
         "reload": 9,

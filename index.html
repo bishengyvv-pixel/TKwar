@@ -80,6 +80,21 @@
   .armor .row { display: flex; justify-content: space-between; align-items: baseline; }
   .armor.mid .bar-fill { background: var(--yellow); }
   .armor.low .bar-fill { background: var(--red); }
+  /* 模块条：4 个小格，失效变红并打叉 */
+  .modules { display: flex; gap: 6px; margin-top: 6px; }
+  .modules .mod { position: relative; flex: 1; padding: 2px 0 0; }
+  .modules .mod i {
+    display: block; height: 3px; border-radius: 2px;
+    background: var(--green); box-shadow: 0 0 0 1.5px var(--ink) inset;
+    transition: width .12s linear, background .12s linear;
+  }
+  .modules .mod span {
+    display: block; margin-top: 2px; font-size: calc(10px * var(--s));
+    letter-spacing: .02em; opacity: .75; white-space: nowrap;
+  }
+  .modules .mod.broken i { background: var(--red); }
+  .modules .mod.broken span { color: var(--red); opacity: 1; }
+  .modules .mod.broken span::after { content: " ✕"; }
   .shield { display: flex; align-items: center; gap: 10px; width: 240px; margin-top: 12px; padding: 6px 12px 8px; }
   .shield .bar { flex: 1; }
   .shield .bar-fill { background: var(--cyan); }
@@ -313,8 +328,14 @@
   <div id="hurt-dir"></div>
   <div class="hud-tl">
     <div id="armor" class="panel armor">
-      <div class="row"><span class="tag">装甲</span><span id="hp-num" class="num">100 / 100</span></div>
+      <div class="row"><span class="tag">结构</span><span id="hp-num" class="num">160 / 160</span></div>
       <div class="bar"><div id="hp-ghost" class="bar-ghost"></div><div id="hp-fill" class="bar-fill"></div></div>
+      <div id="modules" class="modules">
+        <div class="mod" data-mod="trackL"><i></i><span>履带L</span></div>
+        <div class="mod" data-mod="trackR"><i></i><span>履带R</span></div>
+        <div class="mod" data-mod="engine"><i></i><span>引擎</span></div>
+        <div class="mod" data-mod="turretRing"><i></i><span>炮塔环</span></div>
+      </div>
     </div>
     <div id="shield" class="panel shield hidden">
       <span class="tag">护盾</span>

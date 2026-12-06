@@ -81,7 +81,7 @@ function bossVolley(e, ctx) {
     ctx.fireBullet(
       from,
       { x: e.x + dir.x * d, y: 1.2, z: e.z + dir.z * d },
-      def.shellSpeed, def.damage * e.dmgMul, def.blastRadius
+      def.shellSpeed, def.damage * e.dmgMul, def.blastRadius, "ap", 140, "boss"
     );
     ctx.muzzleFlash(from, dir, 1.3);
   }

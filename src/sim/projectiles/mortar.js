@@ -7,7 +7,12 @@ export function stepMortar(m, dt, ctx) {
   if (m.t < m.flight) return false;
   const p = ctx.player;
   const d = Math.hypot(p.pos.x - m.tx, p.pos.z - m.tz);
-  if (p.alive && d < m.r) ctx.hurtPlayer(splashDamage(m.damage, d, m.r), m.tx, m.tz);
+  if (p.alive && d < m.r) {
+    // 顶攻：命中点取车顶高度，穿深 60 能击穿 25mm 顶部装甲
+    ctx.hurtPlayer(splashDamage(m.damage, d, m.r), m.tx, m.tz, {
+      x: m.tx, y: 2.25, z: m.tz, dx: 0, dy: -1, dz: 0, kind: "he", pen: 60, source: "mortar"
+    });
+  }
   ctx.vfx.burst({ x: m.tx, y: 0, z: m.tz }, 1.1);
   ctx.trauma(Math.max(0, 0.35 - d * 0.012));
   ctx.sfx("explode");

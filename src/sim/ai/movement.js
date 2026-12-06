@@ -93,10 +93,12 @@ export function orbit(e, dt, speed, ctx) {
 // 朝玩家打一发子弹（枪口高度由各兵种给）
 export function shootAt(e, y, speed, damage, ctx) {
   const p = ctx.player;
+  // 越野车的 AP 能击穿履带/后部，无人机机枪只能磨结构（15 号文档 §4.3）
+  const ap = e.type === "buggy";
   ctx.fireBullet(
     { x: e.x, y, z: e.z },
     { x: p.pos.x, y: 1.2, z: p.pos.z },
-    speed, damage
+    speed, damage, 0, ap ? "ap" : "mg", ap ? 45 : 10, e.type
   );
   ctx.sfx("enemyShot");
 }

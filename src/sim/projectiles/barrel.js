@@ -23,7 +23,9 @@ export function barrelBlast(x, z, ctx) {
   const p = ctx.playerPos;
   const pd = Math.hypot(p.x - x, p.z - z);
   if (pd < A.barrelBlastRadius) {
-    ctx.hurtPlayer(splashDamage(A.barrelPlayerDamage, pd, A.barrelBlastRadius), x, z);
+    ctx.hurtPlayer(splashDamage(A.barrelPlayerDamage, pd, A.barrelBlastRadius), x, z, {
+      x, y: 1.2, z, dx: 0, dy: -1, dz: 0, kind: "he", pen: 0, source: "barrel"
+    });
     if (pd > 1e-3) ctx.knockPlayer((p.x - x) / pd, (p.z - z) / pd, 5);
   }
   // 连锁引爆附近的油桶（延后 0.16 秒，避免同一帧递归）

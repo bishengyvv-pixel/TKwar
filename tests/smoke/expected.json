@@ -182,7 +182,7 @@
       "heading": 0,
       "turretYaw": 0,
       "speed": 0,
-      "hp": 130,
+      "hp": 154,
       "maxHp": 160,
       "alive": true,
       "shieldLevel": 0,
@@ -227,7 +227,7 @@
         }
       ],
       "drawCalls": 58,
-      "triangles": 64365
+      "triangles": 64389
     },
     "final": {
       "state": "PLAYING",
@@ -239,7 +239,7 @@
       "heading": 0,
       "turretYaw": 0,
       "speed": 0,
-      "hp": 100,
+      "hp": 147.5,
       "maxHp": 160,
       "alive": true,
       "shieldLevel": 0,
@@ -283,12 +283,12 @@
           "z": 9.1
         }
       ],
-      "drawCalls": 56,
-      "triangles": 64165
+      "drawCalls": 58,
+      "triangles": 64341
     },
     "render": {
-      "calls": 56,
-      "triangles": 64165,
+      "calls": 58,
+      "triangles": 64341,
       "geometries": 45,
       "textures": 3
     }

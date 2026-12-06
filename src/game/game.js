@@ -68,7 +68,7 @@ export class Game {
 
   toggleFullscreen() { toggleFullscreen(); }
 
-  hurtPlayer(amount, sx, sz) { return hurtPlayer(this, amount, sx, sz); }
+  hurtPlayer(amount, sx, sz, opts) { return hurtPlayer(this, amount, sx, sz, opts); }
 
   onPlayerDeath() { onPlayerDeath(this); }
 

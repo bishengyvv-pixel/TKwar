@@ -9,6 +9,7 @@ import { createCrosshairWidget } from "./widgets/crosshair.js";
 import { createDangerWidget } from "./widgets/danger.js";
 import { createHurtWidget } from "./widgets/hurt.js";
 import { createMgWidget } from "./widgets/mg.js";
+import { createModulesWidget } from "./widgets/modules.js";
 import { createRadarWidget } from "./widgets/radar.js";
 import { createReloadWidget } from "./widgets/reload.js";
 import { createScoreWidget } from "./widgets/score.js";
@@ -40,6 +41,7 @@ function elements() {
     mg: $("mg"),
     mgFill: $("mg-fill"),
     mgNum: $("mg-num"),
+    modules: $("modules"),
     radar: $("radar"),
     banner: $("banner"),
     bannerMain: $("banner-main"),
@@ -72,6 +74,7 @@ export class Hud {
       createScoreWidget(this.el),
       createReloadWidget(this.el),
       createMgWidget(this.el),
+      createModulesWidget(this.el.modules),
       createCrosshairWidget(this.el),
       this.hurtWidget,
       createDangerWidget(this.el, this.state),

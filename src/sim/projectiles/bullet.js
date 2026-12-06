@@ -35,12 +35,22 @@ export function stepBullet(b, dt, ctx) {
     if (at) {
       if (b.blast > 0) {
         const d = Math.hypot(p.pos.x - at.x, p.pos.z - at.z);
-        if (p.alive && d < b.blast) ctx.hurtPlayer(splashDamage(b.damage, d, b.blast), at.x, at.z);
+        if (p.alive && d < b.blast) {
+          ctx.hurtPlayer(splashDamage(b.damage, d, b.blast), at.x, at.z, {
+            x: at.x, y: at.y, z: at.z, kind: "he", pen: 60, source: b.source || "boss"
+          });
+        }
         ctx.vfx.burst({ x: at.x, y: 0, z: at.z }, 0.9);
         ctx.sfx("explode");
       } else {
         // 普通子弹：命中玩家造成伤害，打在岩石或地面上只溅火花
-        if (hitPlayer) ctx.hurtPlayer(b.damage, at.x, at.z);
+        if (hitPlayer) {
+          ctx.hurtPlayer(b.damage, at.x, at.z, {
+            x: at.x, y: at.y, z: at.z,
+            dx: b.vx, dy: b.vy, dz: b.vz,
+            kind: b.kind || "mg", pen: b.pen || 10, source: b.source || "enemy"
+          });
+        }
         ctx.vfx.hitSpark(at, ctx.tracerColor);
       }
     }

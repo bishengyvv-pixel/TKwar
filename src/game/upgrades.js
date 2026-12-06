@@ -97,6 +97,7 @@ export function makePlayerStats() {
   return {
     maxHp: P.maxHp,
     speedMul: 1,
+    accelMul: 1,
     turnMul: 1,
     traverseMul: 1,
     reload: C.reload,
