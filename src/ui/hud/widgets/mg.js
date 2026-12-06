@@ -4,11 +4,16 @@ import { setClass, setText, setWidth } from "../dom.js";
 export function createMgWidget(el) {
   let low = null;
   let reloading = null;
+  let mode = null;
   return {
     update(model) {
       const mg = model.mg;
       setWidth(el.mgFill, mg.ratio);
       setText(el.mgNum, mg.text);
+      if (mode !== mg.mode) {
+        mode = mg.mode;
+        setText(el.mgTag, mg.label);
+      }
       if (low !== mg.low) {
         low = mg.low;
         setClass(el.mg, "low", mg.low);

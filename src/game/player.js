@@ -27,7 +27,10 @@ export class Player {
     // 开火动作只建一次，避免每帧分配闭包
     this._actions = {
       cannon: () => this.projectiles.fireCannon(this),
-      // 一次扣扳机两挺齐射：同轴跟着炮塔，防空跟着枪架
+      // 数字键 2 / 3 切换：同轴机枪跟着炮塔，防空机枪跟着枪架
+      coax: () => this.projectiles.fireCoax(this),
+      aa: () => this.projectiles.fireAa(this),
+      // 兼容旧调用：两挺一起打
       mg: () => {
         this.projectiles.fireCoax(this);
         this.projectiles.fireAa(this);
@@ -57,6 +60,8 @@ export class Player {
   get reload() { return this.weapons.reload; }
   get mgAmmo() { return this.weapons.mgAmmo; }
   get mgAmmoMax() { return this.weapons.mgAmmoMax; }
+  get mgMode() { return this.weapons.mgMode; }
+  setMgMode(mode) { return this.weapons.setMgMode(mode); }
   get mgReloading() { return this.weapons.mgReloading; }
   get mgReloadProgress() { return this.weapons.mgReloadProgress; }
   get mgReload() { return this.weapons.mgReload; }

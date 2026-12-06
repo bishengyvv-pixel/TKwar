@@ -41,6 +41,7 @@ function elements() {
     mg: $("mg"),
     mgFill: $("mg-fill"),
     mgNum: $("mg-num"),
+    mgTag: $("mg-tag"),
     modules: $("modules"),
     radar: $("radar"),
     banner: $("banner"),

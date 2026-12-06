@@ -207,17 +207,17 @@ test("操作映射：W/S 与 A/D，死亡时不接受输入", () => {
   assert.deepEqual(readControls(input({ keys: ["KeyW", "KeyA"] }), false), { throttle: 0, steer: 0 });
 });
 
-test("机枪弹链：每组齐射扣 2 发，打空 300 发进入 3s 换弹", () => {
+test("机枪弹链：每次开火扣 1 发，打空 300 发进入 3s 换弹", () => {
   const w = new Weapons();
   const s2 = stats();
   const actions = { cannon: () => {}, mg: () => {} };
   const MG = CFG.mg;
-  let volleys = 0;
-  for (let i = 0; i < 400 && volleys < MG.ammo / 2; i++) {
-    if (w.fire(s2, input({ right: true }), actions)) volleys++;
+  let shots = 0;
+  for (let i = 0; i < 400 && shots < MG.ammo; i++) {
+    if (w.fire(s2, input({ right: true }), actions)) shots++;
     w.tick(1 / s2.mgRate);
   }
-  assert.equal(volleys, MG.ammo / 2, "打空整条弹链（每次齐射 2 发）");
+  assert.equal(shots, MG.ammo, "打空整条弹链（每次开火 1 发）");
   assert.equal(w.mgAmmo, 0);
   assert.ok(w.mgReload > 0 && w.mgReload <= MG.reload, "自动进入换弹");
 
@@ -226,4 +226,24 @@ test("机枪弹链：每组齐射扣 2 发，打空 300 发进入 3s 换弹", ()
   w.tick(MG.reload / 2 + 1e-6);
   assert.equal(w.mgAmmo, MG.ammo, "换弹完成补满");
   assert.equal(w.fire(s2, input({ right: true }), actions), true);
+});
+
+test("武器切换：2 同轴 / 3 防空，只开选中的那一挺", () => {
+  const w = new Weapons();
+  const s = stats();
+  const calls = { coax: 0, aa: 0 };
+  const actions = { cannon: () => {}, coax: () => { calls.coax++; }, aa: () => { calls.aa++; } };
+
+  assert.equal(w.mgMode, "coax", "默认同轴");
+  w.fire(s, input({ right: true }), actions);
+  assert.deepEqual(calls, { coax: 1, aa: 0 }, "默认只开同轴");
+
+  w.setMgMode("aa");
+  w.tick(1 / s.mgRate);
+  w.fire(s, input({ right: true }), actions);
+  assert.deepEqual(calls, { coax: 1, aa: 1 }, "切到防空后只开防空");
+  assert.equal(w.mgAmmo, CFG.mg.ammo - 2, "两挺共用一条弹链");
+
+  w.setMgMode("bogus");
+  assert.equal(w.mgMode, "aa", "非法值不改当前选择");
 });

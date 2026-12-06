@@ -169,6 +169,10 @@ export class Projectiles {
     const dz = Math.cos(a) * cp;
     const m = player.mountWorld(_v);
     this._mgRay(m.x, m.y, m.z, dx, dy, dz, CFG.aa.range, st.mgDamage, 0.3);
+    const g = this.game;
+    g.vfx.casing({ x: m.x, y: m.y, z: m.z });
+    g.camera.addTrauma(0.02);
+    g.sfx("mg");
   }
 
   // ---------- 敌方弹道 ----------
