@@ -48,9 +48,10 @@ export class Weapons {
       fired = true;
     }
     const wantMg = input.mouse.right || input.clicked.right || input.down("Space");
-    if (wantMg && this.mgTimer <= 0 && this.mgReload <= 0 && this.mgAmmo > 0) {
+    if (wantMg && this.mgTimer <= 0 && this.mgReload <= 0 && this.mgAmmo >= 2) {
       this.mgTimer = 1 / stats.mgRate;
-      this.mgAmmo -= 1;
+      // 一次扣扳机两挺齐射：同轴 + 防空，各打一发
+      this.mgAmmo -= 2;
       if (this.mgAmmo <= 0) this.mgReload = MG.reload;
       actions.mg();
       fired = true;

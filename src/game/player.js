@@ -27,7 +27,11 @@ export class Player {
     // 开火动作只建一次，避免每帧分配闭包
     this._actions = {
       cannon: () => this.projectiles.fireCannon(this),
-      mg: () => this.projectiles.fireMg(this)
+      // 一次扣扳机两挺齐射：同轴跟着炮塔，防空跟着枪架
+      mg: () => {
+        this.projectiles.fireCoax(this);
+        this.projectiles.fireAa(this);
+      }
     };
     this.reset();
   }
@@ -39,6 +43,9 @@ export class Player {
   get speed() { return this.drive.speed; }
   get turretYaw() { return this.drive.turretYaw; }
   get gunPitch() { return this.drive.gunPitch; }
+  get mgYaw() { return this.drive.mgYaw; }
+  get mgWorldYaw() { return this.drive.mgWorldYaw; }
+  get mgPitch() { return this.drive.mgPitch; }
   get dist() { return this.drive.dist; }
   get radius() { return P.radius; }
   get stats() { return this.combat.stats; }
@@ -90,6 +97,12 @@ export class Player {
     return this.model.muzzle.getWorldPosition(out);
   }
 
+  // 防空枪架枪口的世界坐标
+  mountWorld(out) {
+    this.model.root.updateMatrixWorld(true);
+    return this.model.mgMuzzle.getWorldPosition(out);
+  }
+
   aimAt(point) {
     this.drive.aim.x = point.x;
     this.drive.aim.y = point.y === undefined ? P.aimPlaneY : point.y;
@@ -108,7 +121,11 @@ export class Player {
     const maxF = d.step(dt, controls, c.stats, world);
 
     // ---- 炮塔 ----
-    if (c.alive) d.aimTurret(dt, this.camera, input.aim.ndcX, input.aim.ndcY, c.stats);
+    if (c.alive) {
+      d.aimTurret(dt, this.camera, input.aim.ndcX, input.aim.ndcY, c.stats);
+      // 防空枪架独立跟踪，不受炮塔转速限制
+      d.aimMount(dt, this.camera, input.aim.ndcX, input.aim.ndcY);
+    }
 
     // ---- 武器 ----
     w.tick(dt);

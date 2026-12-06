@@ -207,17 +207,17 @@ test("操作映射：W/S 与 A/D，死亡时不接受输入", () => {
   assert.deepEqual(readControls(input({ keys: ["KeyW", "KeyA"] }), false), { throttle: 0, steer: 0 });
 });
 
-test("机枪弹链：打空 60 发进入换弹，换弹期间不能射击", () => {
+test("机枪弹链：每组齐射扣 2 发，打空 300 发进入 3s 换弹", () => {
   const w = new Weapons();
   const s2 = stats();
   const actions = { cannon: () => {}, mg: () => {} };
   const MG = CFG.mg;
-  let fired = 0;
-  for (let i = 0; i < 400 && fired < MG.ammo; i++) {
-    if (w.fire(s2, input({ right: true }), actions)) fired++;
+  let volleys = 0;
+  for (let i = 0; i < 400 && volleys < MG.ammo / 2; i++) {
+    if (w.fire(s2, input({ right: true }), actions)) volleys++;
     w.tick(1 / s2.mgRate);
   }
-  assert.equal(fired, MG.ammo, "打空整条弹链");
+  assert.equal(volleys, MG.ammo / 2, "打空整条弹链（每次齐射 2 发）");
   assert.equal(w.mgAmmo, 0);
   assert.ok(w.mgReload > 0 && w.mgReload <= MG.reload, "自动进入换弹");
 

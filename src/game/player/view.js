@@ -38,6 +38,9 @@ export function syncModel(model, drive, pose) {
   model.gun.position.z = GUN_Z - pose.recoil * 0.4;
   // 炮管俯仰：局部 +z 是炮口方向，抬头是对 X 轴的负旋转
   model.gun.rotation.x = -drive.gunPitch;
+  // 防空枪架：偏航相对炮塔，俯仰同样绕 X 负转
+  if (model.mgMount) model.mgMount.rotation.y = drive.mgYaw;
+  if (model.mgGun) model.mgGun.rotation.x = -drive.mgPitch;
   model.hull.rotation.x = pose.pitch;
   model.hull.rotation.z = pose.roll;
   model.hull.position.y = Math.sin(drive.dist * 3.2) * 0.012 * Math.min(1, Math.abs(drive.speed) / 3);

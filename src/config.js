@@ -35,7 +35,16 @@ export const CFG = {
     groundY: 0.12
   },
   // MG34 同轴：A 案下升为主武器，弹链 60 发 / 换弹 2.2s
-  mg: { rate: 10, damage: 12, range: 55, spread: 0.008, ammo: 60, reload: 2.2 },
+  // 机枪：同轴 MG34 + 炮塔顶部防空 MG34 共用一条弹链、一个射速闸门，
+  // 每次扣扳机两挺各打一发（共消耗 2 发）。单发压到 4，保住 120 DPS。
+  mg: { rate: 15, damage: 4, range: 50, spread: 0.008, ammo: 300, reload: 3.0 },
+  // 防空枪架：独立偏航/俯仰，跟得住无人机绕圈（100°/s），抬头能到 85°
+  aa: {
+    rate: 15, damage: 4, range: 50, spread: 0.010,
+    yawRate: 1.745, pitchRate: 1.396,
+    pitchMin: -0.2094, pitchMax: 1.4835,
+    armorMul: 0.5, mountY: 2.0
+  },
   enemies: {
     drone: {
       hp: 22, speed: 11, radius: 0.9, score: 50, cost: 1, unlock: 1, weight: 1.0,

@@ -78,25 +78,12 @@ export class Projectiles {
     if (this.cannonShots % 3 === 0) g.sfx("casing");
   }
 
-  fireMg(player) {
+  // 机枪公共射线：从 origin 沿 (dx,dy,dz) 打一条即时弹道，返回命中点。
+  _mgRay(ox, oy, oz, dx, dy, dz, range, damage, flash) {
     const g = this.game;
-    const st = player.stats;
-    const yaw = player.turretYaw;
-    const pitch = player.gunPitch || 0;
-    const cp = Math.cos(pitch);
-    const sp = Math.sin(pitch);
-    const a = yaw + (Math.random() * 2 - 1) * CFG.mg.spread;
-    const dx = Math.sin(a) * cp;
-    const dy = sp + (Math.random() * 2 - 1) * CFG.mg.spread;
-    const dz = Math.cos(a) * cp;
-    const m = player.muzzleWorld(_v);
-    // 机枪在炮管右侧、靠后一点
-    const ox = m.x - dx * 1.6 - Math.cos(yaw) * 0.3;
-    const oy = m.y;
-    const oz = m.z - dz * 1.6 + Math.sin(yaw) * 0.3;
-    const ex = ox + dx * CFG.mg.range;
-    const ey = oy + dy * CFG.mg.range;
-    const ez = oz + dz * CFG.mg.range;
+    const ex = ox + dx * range;
+    const ey = oy + dy * range;
+    const ez = oz + dz * range;
 
     let tBest = 2;
     let kind = null;
@@ -128,7 +115,7 @@ export class Projectiles {
 
     if (kind === "enemy") {
       g.vfx.hitSpark(at);
-      g.enemies.damage(target, st.mgDamage, { x: hx, z: hz, source: "mg" });
+      g.enemies.damage(target, damage, { x: hx, z: hz, source: "mg" });
     } else if (kind === "cactus" || kind === "crate") {
       g.world.damageProp(target);
       g.vfx.burst({ x: target.x, y: 0.4, z: target.z }, 0.55);
@@ -137,10 +124,51 @@ export class Projectiles {
       g.vfx.hitSpark(at);
     }
     g.vfx.tracer({ x: ox, y: oy, z: oz }, at);
-    g.vfx.muzzleFlash({ x: ox, y: oy, z: oz }, { x: dx, y: dy, z: dz }, 0.4);
+    g.vfx.muzzleFlash({ x: ox, y: oy, z: oz }, { x: dx, y: dy, z: dz }, flash);
+    return at;
+  }
+
+  // 兼容入口：原来只有一挺同轴枪
+  fireMg(player) {
+    this.fireCoax(player);
+  }
+
+  // 同轴 MG34：跟着炮塔与炮管俯仰
+  fireCoax(player) {
+    const g = this.game;
+    const st = player.stats;
+    const yaw = player.turretYaw;
+    const pitch = player.gunPitch || 0;
+    const cp = Math.cos(pitch);
+    const sp = Math.sin(pitch);
+    const a = yaw + (Math.random() * 2 - 1) * CFG.mg.spread;
+    const dx = Math.sin(a) * cp;
+    const dy = sp + (Math.random() * 2 - 1) * CFG.mg.spread;
+    const dz = Math.cos(a) * cp;
+    const m = player.muzzleWorld(_v);
+    // 机枪在炮管右侧、靠后一点
+    const ox = m.x - dx * 1.6 - Math.cos(yaw) * 0.3;
+    const oy = m.y;
+    const oz = m.z - dz * 1.6 + Math.sin(yaw) * 0.3;
+    this._mgRay(ox, oy, oz, dx, dy, dz, CFG.mg.range, st.mgDamage, 0.4);
     g.vfx.casing({ x: ox, y: oy + 0.1, z: oz });
-    g.camera.addTrauma(0.03);
+    g.camera.addTrauma(0.02);
     g.sfx("mg");
+  }
+
+  // 炮塔顶部防空 MG34：跟枪架的世界角与独立俯仰，能抬头打无人机
+  fireAa(player) {
+    const st = player.stats;
+    const yaw = player.mgWorldYaw;
+    const pitch = player.mgPitch;
+    const cp = Math.cos(pitch);
+    const sp = Math.sin(pitch);
+    const a = yaw + (Math.random() * 2 - 1) * CFG.aa.spread;
+    const dx = Math.sin(a) * cp;
+    const dy = sp + (Math.random() * 2 - 1) * CFG.aa.spread;
+    const dz = Math.cos(a) * cp;
+    const m = player.mountWorld(_v);
+    this._mgRay(m.x, m.y, m.z, dx, dy, dz, CFG.aa.range, st.mgDamage, 0.3);
   }
 
   // ---------- 敌方弹道 ----------

@@ -4,6 +4,7 @@ import { CFG } from "../../config.js";
 import { clamp, damp, rotateToward, wrapAngle, angleDelta } from "../../core/math.js";
 
 const P = CFG.player;
+const A = CFG.aa;
 
 export class Drive {
   constructor() {
@@ -18,6 +19,10 @@ export class Drive {
     this.heading = 0;
     this.turretYaw = 0;
     this.gunPitch = 0;
+    // 防空枪架：世界偏航（独立跟随鼠标）+ 相对炮塔的偏航 + 俯仰
+    this.mgWorldYaw = 0;
+    this.mgYaw = 0;
+    this.mgPitch = 0;
     this.speed = 0;
     this.dist = 0;
     this.kx = 0;
@@ -105,6 +110,24 @@ export class Drive {
     const step = P.elevRate * dt;
     const diff = want - this.gunPitch;
     this.gunPitch += Math.abs(diff) <= step ? diff : Math.sign(diff) * step;
+  }
+
+  // 防空枪架：独立跟踪鼠标（100°/s 偏航、80°/s 俯仰），相对炮塔的偏航每帧由世界角反算。
+  // 枪架挂在炮塔上，所以炮塔被车体拖动、或炮塔环损坏卡住，枪架都能自己跟满一圈。
+  aimMount(dt, camera, ndcX, ndcY) {
+    if (!camera.screenAim(ndcX, ndcY, this.aim)) return;
+    const dx = this.aim.x - this.pos.x;
+    const dz = this.aim.z - this.pos.z;
+    const horiz = Math.hypot(dx, dz);
+    if (horiz > 1) {
+      this.mgWorldYaw = rotateToward(this.mgWorldYaw, Math.atan2(dx, dz), A.yawRate * dt);
+    }
+    let want = 0;
+    if (horiz >= 3) want = clamp(Math.atan2(this.aim.y - A.mountY, horiz), A.pitchMin, A.pitchMax);
+    const step = A.pitchRate * dt;
+    const diff = want - this.mgPitch;
+    this.mgPitch += Math.abs(diff) <= step ? diff : Math.sign(diff) * step;
+    this.mgYaw = wrapAngle(this.mgWorldYaw - this.turretYaw);
   }
 
   // 标题界面：不接受输入，只缓慢巡视

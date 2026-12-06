@@ -156,9 +156,31 @@ export function buildTank() {
   muzzle.position.set(0, 0, 2.62);
   gun.add(muzzle);
 
+  // 炮塔顶部右侧的防空机枪架：底座 + 立柱，枪身/枪管/弹链盒挂在 mgGun 上。
+  // 每个部件只用一种颜色，合并成 2 个 draw call（整机 draw calls 只 +2）。
+  const mgMount = new THREE.Group();
+  mgMount.position.set(0.55, 2.02, 0.15);
+  mgMount.add(buildColored([
+    P(cyl(0.18, 0.2, 0.1, 8), T.track, 0, 0.05, 0),
+    P(cyl(0.06, 0.06, 0.26, 6), T.track, 0, 0.22, 0),
+    P(box(0.2, 0.04, 0.2), T.track, 0, 0.33, 0)
+  ], 0));
+  const mgGun = new THREE.Group();
+  mgGun.position.set(0, 0.36, 0);
+  mgGun.add(buildColored([
+    P(box(0.09, 0.12, 0.7), T.bodyDark, 0, 0, 0.1),
+    P(cyl(0.032, 0.032, 0.55, 6), T.bodyDark, 0, 0.02, 0.62, HP),
+    P(box(0.16, 0.14, 0.24), T.bodyDark, -0.14, -0.02, -0.04)
+  ], 0));
+  const mgMuzzle = new THREE.Object3D();
+  mgMuzzle.position.set(0, 0.02, 0.95);
+  mgGun.add(mgMuzzle);
+  mgMount.add(mgGun);
+  turret.add(mgMount);
+
   const setDrive = buildTracks(hull, T);
 
   root.userData.radius = CFG.player.radius;
   root.userData.height = 2.2;
-  return { root, hull, turret, gun, muzzle, setDrive };
+  return { root, hull, turret, gun, muzzle, mgMount, mgGun, mgMuzzle, setDrive };
 }
