@@ -48,6 +48,8 @@ export class Menus {
       });
     };
     on("btn-start", () => game.startGame());
+    // 受击测试台：16-hitlab.md，入口由 bootstrap 挂到 game.enterBench
+    on("btn-bench", () => { if (game.enterBench) game.enterBench(); });
     on("btn-resume", () => game.resume());
     on("btn-restart", () => game.startGame());
     on("btn-quit", () => game.toTitle());

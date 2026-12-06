@@ -36,14 +36,25 @@ export function boot() {
     return;
   }
   installDebug(game);
+  // 标题页的「受击测试台」按钮（16-hitlab.md）：与 ?range 走同一入口
+  game.enterBench = () => {
+    try {
+      enterBench(game);
+    } catch (e) {
+      showFatal("测试台启动失败：" + (e && e.message ? e.message : e));
+    }
+  };
   // ?range：受击测试台（默认）与靶场（&mode=drive），见 docs/design/16-hitlab.md
   if (location.search.indexOf("range") >= 0) {
     const drive = /[?&]mode=drive\b/.test(location.search);
-    try {
-      if (drive) enterRange(game);
-      else enterBench(game);
-    } catch (e) {
-      showFatal("测试台启动失败：" + (e && e.message ? e.message : e));
+    if (drive) {
+      try {
+        enterRange(game);
+      } catch (e) {
+        showFatal("测试台启动失败：" + (e && e.message ? e.message : e));
+      }
+    } else {
+      game.enterBench();
     }
   }
 }

@@ -83,7 +83,8 @@ export class Game {
     if (this.contextLost) return;
     const real = Math.min((now - this.last) / 1000, CFG.time.maxDt);
     this.last = now;
-    this._keys();
+    // 测试台自己管键盘（Esc 退出、B/R/F2/1–9），不进正式玩法按键
+    if (!this.benchMode) this._keys();
 
     if (this.state === "PLAYING" && !this.benchMode) {
       this._updatePhase(real, real * this.timeScale);

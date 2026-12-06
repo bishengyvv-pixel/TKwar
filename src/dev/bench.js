@@ -50,6 +50,7 @@ body.bench #hud { pointer-events: none; }
 `;
 
 function css() {
+  if (document.getElementById("bench-style")) return;
   const tag = document.createElement("style");
   tag.id = "bench-style";
   tag.textContent = CSS;
@@ -64,6 +65,7 @@ function el(tag, cls, html) {
 }
 
 export function enterBench(game) {
+  if (game.benchMode && game.bench) return game.bench;
   const q = new URLSearchParams(location.search);
   const vehicleId = q.get("vehicle") || DEFAULT_VEHICLE;
   const profile = getVehicle(vehicleId);
@@ -78,6 +80,7 @@ export function enterBench(game) {
   if (game.menus && game.menus.hideAll) game.menus.hideAll();
 
   const cam = game.camera.camera;
+  const camState = { fov: cam.fov, near: cam.near, far: cam.far };
   cam.fov = 50;
   cam.near = 0.1;
   cam.far = 620; // 天空球半径 520，远裁剪面必须放得下（16-hitlab.md §2.2 的 400 会切掉天空）
@@ -92,6 +95,14 @@ export function enterBench(game) {
   player.heading = 0;
   player.turretYaw = 0;
   game.wrecks.clear();
+
+  // ---------- 生命周期 ----------
+  let closed = false;
+  const cleanups = [];
+  const on = (target, type, fn, opts) => {
+    target.addEventListener(type, fn, opts);
+    cleanups.push(() => target.removeEventListener(type, fn, opts));
+  };
 
   // ---------- 相机状态 ----------
   const view = { yaw: Math.PI, pitch: 0.34, dist: 12 };
@@ -278,14 +289,14 @@ export function enterBench(game) {
 
   // ---------- 输入 ----------
   let drag = null;
-  game.canvas.addEventListener("contextmenu", (e) => e.preventDefault());
-  game.canvas.addEventListener("pointerdown", (e) => {
+  on(game.canvas, "contextmenu", (e) => e.preventDefault());
+  on(game.canvas, "pointerdown", (e) => {
     if (e.button === 2) {
       drag = { x: e.clientX, y: e.clientY, moved: 0 };
       game.canvas.setPointerCapture(e.pointerId);
     }
   });
-  game.canvas.addEventListener("pointermove", (e) => {
+  on(game.canvas, "pointermove", (e) => {
     if (drag) {
       const dx = e.clientX - drag.x;
       const dy = e.clientY - drag.y;
@@ -309,14 +320,14 @@ export function enterBench(game) {
       hover.textContent = "未指向车体";
     }
   });
-  game.canvas.addEventListener("pointerup", (e) => {
+  on(game.canvas, "pointerup", (e) => {
     if (e.button === 2) {
       drag = null;
       return;
     }
     if (e.button === 0) fire(e.clientX, e.clientY);
   });
-  game.canvas.addEventListener("wheel", (e) => {
+  on(game.canvas, "wheel", (e) => {
     e.preventDefault();
     want.dist = Math.max(6, Math.min(26, want.dist * (e.deltaY > 0 ? 1.12 : 1 / 1.12)));
   }, { passive: false });
@@ -340,7 +351,12 @@ export function enterBench(game) {
     stats = { fired: 0, hits: 0 };
   }
 
-  window.addEventListener("keydown", (e) => {
+  on(window, "keydown", (e) => {
+    if (e.code === "Escape") {
+      e.preventDefault();
+      exit();
+      return;
+    }
     if (e.code === "KeyB") {
       boxGroup.visible = !boxGroup.visible;
       return;
@@ -360,9 +376,11 @@ export function enterBench(game) {
     }
   });
 
-  game.bus.on("player:died", () => {
-    setTimeout(() => resetAll(), 400);
-  });
+  const onDied = () => {
+    setTimeout(() => { if (!closed) resetAll(); }, 400);
+  };
+  game.bus.on("player:died", onDied);
+  cleanups.push(() => game.bus.off("player:died", onDied));
 
   // ---------- 面板刷新 ----------
   let acc = 0;
@@ -408,7 +426,31 @@ export function enterBench(game) {
     turretGroup.rotation.y = player.turretYaw;
   }
 
+  // ---------- 退出 ----------
+  function exit() {
+    if (closed) return;
+    closed = true;
+    for (const fn of cleanups) fn();
+    ui.remove();
+    const style = document.getElementById("bench-style");
+    if (style) style.remove();
+    game.benchMode = false;
+    game.rangeMode = false;
+    game.bench = null;
+    window.__range = null;
+    document.body.classList.remove("bench");
+    cam.fov = camState.fov;
+    cam.near = camState.near;
+    cam.far = camState.far;
+    cam.updateProjectionMatrix();
+    game.vfx.nearScale = 1;
+    game.audio.nearAmount = 0;
+    game.toTitle();
+    game.sfx("ui");
+  }
+
   function update(dt) {
+    if (closed) return;
     updateCamera(dt);
     updatePanel(dt);
     if (cardTimer > 0) {
@@ -423,9 +465,8 @@ export function enterBench(game) {
     cam.aspect = w / h;
     cam.updateProjectionMatrix();
   }
-  window.addEventListener("resize", onResize);
+  on(window, "resize", onResize);
   onResize();
-
   renderAmmo();
 
   const api = {
@@ -525,12 +566,13 @@ export function enterBench(game) {
       return rows;
     },
     reset: resetAll,
+    exit,
     showBoxes(on) {
       boxGroup.visible = !!on;
     }
   };
   window.__range = api;
 
-  game.bench = { update, reset: resetAll };
+  game.bench = { update, reset: resetAll, exit };
   return api;
 }

@@ -218,6 +218,11 @@
   .btn:active { transform: skewX(-6deg) translate(4px, 4px); box-shadow: 3px 3px 0 var(--ink); }
   .btn.primary { padding: 18px 46px; font-size: 30px; color: var(--cream); background: var(--red); }
   .btn.primary:hover { background: #ff5a5a; }
+  .btn.ghost {
+    margin-left: 12px; padding: 11px 22px; font-size: 19px;
+    color: var(--ink); background: var(--cyan);
+  }
+  .btn.ghost:hover { background: var(--yellow); }
   kbd {
     display: inline-block; min-width: 18px; padding: 2px 9px; margin: 0 3px; text-align: center;
     font: 900 15px/1.4 var(--font); color: var(--ink); background: var(--cream);
@@ -386,6 +391,7 @@
     <h1 class="game-name">沙海炮火</h1>
     <div id="title-hi" class="title-hi"></div>
     <button id="btn-start" class="btn primary" type="button">开始战斗</button>
+    <button id="btn-bench" class="btn ghost" type="button">受击测试台</button>
     <div class="controls">
       <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 驾驶 · <kbd>鼠标</kbd> 转动视角</div>
       <div><kbd>左键</kbd> 主炮 · <kbd>右键</kbd> 或 <kbd>空格</kbd> 机枪</div>

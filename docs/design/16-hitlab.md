@@ -6,8 +6,11 @@
 
 | 模式 | 入口 | 用途 | 文档 |
 | --- | --- | --- | --- |
-| **受击测试台**（默认） | `?range` | 载具居中、轨道相机、点击开火，验证穿深/厚度/模块失效 | 本文 |
+| **受击测试台**（默认） | 标题页「受击测试台」按钮 / `?range` | 载具居中、轨道相机、点击开火，验证穿深/厚度/模块失效 | 本文 |
 | 靶场 | `?range&mode=drive` | 追尾视角、无波次、5 个靶标，练枪与测 TTK | [17-range.md](17-range.md) |
+
+- 标题页主按钮右边是青色次级按钮「受击测试台」，点一下直接进测试台（不刷新页面）；面板标题右侧的 `F2` 收起面板，`Esc` 退出回标题页。
+- `?range` 作为直达链接保留：分享/书签/自动化脚本仍然可用；`?range&vehicle=tiger-h1` 指定载具。
 
 两者共用同一张地图、同一辆载具，差别在相机、输入接管和验证目标：**测试台看"打穿没打穿"，靶场看"打不打得中、打死要几发"**。
 
@@ -388,3 +391,12 @@ window.__range = {
 1. 只做了 P0：HE 溅射、真实弹道、双车对照、历史落盘（localStorage）留到 P1/P2。
 2. 面板是 DOM 自建样式，未接 `index.html` 的 HUD 变量；后续统一视觉时再抽。
 3. 测试台完全关掉重装填与敌人 AI，适合验证穿深，不适合验证 DPS/节奏（那是靶场 17 的事）。
+
+### 17.5 标题页入口（2026-12-06 追加）
+
+- 标题页主按钮右侧新增青色次级按钮 `#btn-bench`（`.btn.ghost`），不抢主 CTA：点一下直接进测试台，**不刷新页面**。
+- 接线：`bootstrap.js` 把 `enterBench` 挂成 `game.enterBench`，`Menus` 的 `btn-bench` 点击调它；`?range` 直达链接保留，两者走同一入口。
+- 退出：`Esc`（或 `window.__range.exit()`）→ 摘掉面板/DOM/样式、解绑 canvas/window/bus 监听、恢复 FOV/近远裁剪面、`camera.snap(player)`、清 `benchMode/rangeMode/window.__range`，回标题页。
+- `benchMode` 下 `game._keys()` 不再执行（避免 `Esc` 触发暂停菜单）；测试台自己处理 `Esc / B / R / F2 / 1–9`。
+- 验证：标题页点击进入 → 面板出现、`benchMode=true`、`state=PLAYING`、标题菜单隐藏；`esc-exit` 后 `range=false / benchMode=false / state=TITLE / 暂停菜单未出现`；`?range` 直达仍正常；退出后点「开始战斗」正常进第 1 波（`PLAYING / INTRO`、hp 160、`benchMode=false`）。
+- 截图 `docs/screenshots/hitlab-title-entry.png`（标题页按钮与测试台面板）。
