@@ -1,35 +1,36 @@
 // 全部数值配置。数值以设计文档为准，微调只改这里。
 export const CFG = {
   player: {
-    maxHp: 100,
-    radius: 1.7,
-    maxSpeed: 9,
-    maxReverse: 4.5,
-    accel: 14,
-    brake: 22,
-    turnRate: 1.25,
-    turnHighSpeed: 0.7,
-    turretRate: 2.4,
-    elevMin: -0.105,        // -6°：落点在炮口前约 13.8 单位
-    elevMax: 0.384,         // +22°：30 单位处抬高 12 单位
-    elevRate: 1.6,          // 弧度/秒，比偏航慢，保留重炮分量感
+    maxHp: 160,             // 虎式：100mm 首上 + 5 人车组，慢车必须能扛
+    radius: 2.2,            // 车宽 3.7m，碰撞半径取半宽
+    maxSpeed: 13.25,        // 47.7 km/h
+    maxReverse: 2.47,       // 8.9 km/h，虎式的软肋
+    accel: 6,               // 0→极速约 2.2s
+    brake: 10,
+    turnRate: 0.95,         // 54°/s，仍是炮塔的 4 倍
+    turnHighSpeed: 0.62,
+    turretRate: 0.2391,     // 13.7°/s（A 案：不做时间压缩）
+    elevMin: -0.1396,       // -8°
+    elevMax: 0.2793,        // +16°
+    elevRate: 0.1292,       // 7.4°/s
     aimPlaneY: 1.2,
     aimFar: 90,             // 射线不落地时沿视线取点的距离
     muzzleY: 1.45,
     shieldRecharge: [14, 12, 10, 8]
   },
   cannon: {
-    directDamage: 60,
-    splashDamage: 40,
-    splashRadius: 4.5,
+    directDamage: 260,      // 88mm PzGr39：一炮解决除 Boss 外全部单位
+    splashDamage: 120,
+    splashRadius: 6.0,
     splashEdge: 0.3,
-    reload: 1.4,
-    speed: 85,
+    reload: 9.0,            // A 案全拟真装填
+    speed: 105,
     life: 1.6,
     radius: 0.3,
     groundY: 0.12
   },
-  mg: { rate: 9, damage: 7, range: 50, spread: 0.012 },
+  // MG34 同轴：A 案下升为主武器，弹链 60 发 / 换弹 2.2s
+  mg: { rate: 10, damage: 12, range: 55, spread: 0.008, ammo: 60, reload: 2.2 },
   enemies: {
     drone: {
       hp: 22, speed: 11, radius: 0.9, score: 50, cost: 1, unlock: 1, weight: 1.0,
@@ -46,23 +47,25 @@ export const CFG = {
       bodyH: 2.2, contactMargin: 0.3, blastRadius: 5, blastDamage: 30, deathBlastDamage: 40
     },
     mortar: {
-      hp: 130, speed: 0, radius: 1.8, score: 180, cost: 3.5, unlock: 4, weight: 0.35,
+      hp: 130, speed: 0, radius: 1.8, score: 180, cost: 3.5, unlock: 5, weight: 0.35,
       bodyH: 2.7, fireInterval: 3.2, flight: 1.6, blastRadius: 3.5, blastDamage: 22
     },
     boss: {
-      hpBase: 1100, hpPerTier: 500, speed: 4.5, radius: 4.2, bodyH: 4.6, score: 2000, cost: 0, dmgPerTier: 0.25,
+      hpBase: 700, hpPerTier: 300, speed: 4.5, radius: 4.2, bodyH: 4.6, score: 2000, cost: 0, dmgPerTier: 0.25,
       pause: 1.5,
-      volley: { duration: 6, interval: 2.5, count: 3, spread: 0.14, damage: 14, blastRadius: 3, shellSpeed: 34 },
+      volley: { duration: 6, interval: 2.5, count: 3, spread: 0.14, damage: 10, blastRadius: 3, shellSpeed: 34 },
       charge: { warn: 1.0, duration: 1.6, speed: 30, damage: 30, margin: 0.5, knockback: 9 },
-      rain: { duration: 4, count: 6, scatter: 9, flight: 1.8, blastRadius: 3.5, damage: 20 },
+      rain: { duration: 4, count: 6, scatter: 9, flight: 1.8, blastRadius: 3.5, damage: 16 },
       summon: { below: 0.5, count: 3, interval: 12 }
     }
   },
   scaling: { hpPerWave: 0.14, dmgPerWave: 0.06 },
   director: {
-    budgetBase: 6, budgetPerWave: 3.2,
-    capBase: 6, capPerWave: 1.6, capMax: 26,
-    intervalBase: 1.4, intervalPerWave: 0.06, intervalMin: 0.35,
+    // A 案：清场速度降约 2.5×，预算与同屏上限一起下调
+    budgetBase: 3, budgetPerWave: 1.4,
+    capBase: 4, capPerWave: 1.0, capMax: 14,
+    intervalBase: 1.8, intervalPerWave: 0.05, intervalMin: 0.6,
+    bossEscort: 0.35,
     spawnMin: 48, spawnMax: 62, spawnRadius: 90, spawnMargin: 2, spawnRetries: 12, fallbackDelay: 0.5,
     introTime: 2.5
   },
@@ -90,8 +93,8 @@ export const CFG = {
     barrelDamage: 80, barrelBlastRadius: 6, barrelPlayerDamage: 25
   },
   camera: {
-    back: 12.5, up: 6, lookAhead: 9, lookY: 1.6, fov: 55,
-    posLambda: 6, yawLambda: 4, traumaDecay: 1.8, shakeMax: 0.8,
+    back: 12.5, up: 6, lookAhead: 11, lookY: 1.6, fov: 55,
+    posLambda: 8, yawLambda: 4, traumaDecay: 1.8, shakeMax: 0.8,
     mouseSens: 0.0032, pitchMin: -0.4, pitchMax: 1.05, lookUpLift: 18, camMinY: 1.5,
     // 按住 Z 的近机位（炮塔上方），见 docs/design/12-camera.md
     nearBack: 0.78, nearUp: 2.6, nearSide: 0.32, nearFov: 62, nearPlane: 0.3, nearLambda: 14,

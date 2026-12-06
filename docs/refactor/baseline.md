@@ -195,3 +195,7 @@ npm run golden                # 重建 golden JSON（只在明确要改行为时
 验证：`npm run lint` 通过；`npm test` 106/106；`npm run build` 622,422 B（相对 613,736 基线 +1.4%，在 ±5% 内）；`npm run smoke` 与基线逐字段一致（draw calls 64、tris 66,340）；标题页与 `?lineup` 截图与拆分前一致。
 
 指标：文件 103 个、最大 209 行（全 ≤220）；函数最大 57 行（全 ≤60）；`main.js` 5 行；测试 16 个文件 106 例。
+
+### 虎式 A 案 P0（2026-12-06）
+
+玩家换成虎式 H1 后重录冒烟基线：`spawned.remaining 9→4`、`queue 8→3`、敌人出生点与 `drawCalls/triangles` 均变化，属于数值与刷怪规模的预期改动；`hp` 从 25 变 100（玩家 160 血、剧本受击次序变化）。重录后 `npm run smoke` 与基线一致。

@@ -13,7 +13,9 @@ export function createHudModel() {
     shield: { visible: false, progress: 0, ready: false, text: "" },
     boss: { visible: false, ratio: 0, name: "" },
     score: { value: 0, text: "0", combo: 0, multiplier: 1, comboRatio: 0, comboText: "×1.00", hiText: "" },
-    reload: { progress: 1, ready: true },
+    reload: { progress: 1, ready: true, text: "" },
+    // 机枪弹链：ratio 剩余比例，text 剩余发数或换弹提示
+    mg: { ratio: 1, text: "", low: false, reloading: false },
     // 玩家投影准星（外层大环）：瞄准点投影到屏幕的百分比坐标
     aim: { x: 50, y: 50, on: true },
     // 炮塔朝向准星（内层小环）：屏幕百分比坐标（0–100）。on=false 时隐藏。
@@ -81,6 +83,18 @@ export function buildHudModel(game, out = createHudModel()) {
 
   out.reload.progress = reloadProgress(p);
   out.reload.ready = out.reload.progress >= 1;
+  // 9 秒装填必须给秒数，否则玩家会以为卡死
+  const left = Math.max(0, p.reload);
+  out.reload.text = out.reload.ready ? "主炮" : left >= 10 ? left.toFixed(0) + "s" : left.toFixed(1) + "s";
+
+  const ammoMax = p.mgAmmoMax || 1;
+  const ammo = p.mgAmmo === undefined ? ammoMax : p.mgAmmo;
+  out.mg.ratio = clamp01(ammo / ammoMax);
+  out.mg.reloading = !!p.mgReloading;
+  out.mg.low = !out.mg.reloading && ammo <= ammoMax * 0.25;
+  out.mg.text = out.mg.reloading
+    ? "换弹 " + Math.max(0, p.mgReload || 0).toFixed(1) + "s"
+    : String(Math.ceil(ammo));
 
   // 外层大环 = 玩家瞄准点投影（屏幕正中那条视线在 y=aimPlaneY 上的落点）。
   if (!out.aim) out.aim = { x: 50, y: 50, on: true };

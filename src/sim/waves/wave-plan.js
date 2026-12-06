@@ -36,7 +36,7 @@ export function waveSpec(n, rng) {
   const D = CFG.director;
   const budget = D.budgetBase + D.budgetPerWave * n;
   if (n % 5 === 0) {
-    const escorts = fillQueue(budget / 2, n, rng, ["drone", "buggy"]);
+    const escorts = fillQueue(budget * (D.bossEscort || 0.5), n, rng, ["drone", "buggy"]);
     return { wave: n, bossTier: n / 5, queue: ["boss", ...escorts] };
   }
   return { wave: n, bossTier: null, queue: fillQueue(budget, n, rng, null) };

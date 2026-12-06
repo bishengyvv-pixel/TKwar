@@ -128,12 +128,19 @@
   .reload-bg { fill: rgba(26,20,48,0.6); stroke: var(--ink); stroke-width: 12; }
   .reload-arc { fill: none; stroke: var(--orange); stroke-width: 8; }
   .reload.ready .reload-arc { stroke: var(--yellow); }
+  .reload.loading .reload-label { font-size: 15px; letter-spacing: 0.5px; color: var(--yellow); }
   .reload-label {
     position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
     font: 900 18px/1 var(--font); color: var(--cream);
   }
 
   .hud-bl { position: absolute; left: 22px; bottom: 22px; transform: scale(var(--s)); transform-origin: bottom left; }
+  .mg { width: 168px; padding: 6px 10px 10px; margin-bottom: 10px; }
+  .mg .row { display: flex; justify-content: space-between; align-items: baseline; }
+  .mg .bar { height: 14px; margin-top: 5px; }
+  .mg .bar-fill { background: var(--cyan); }
+  .mg.low .bar-fill { background: var(--red); }
+  .mg.reloading .bar-fill { background: var(--orange); }
   #radar { display: block; width: 168px; height: 168px; }
 
   .banner {
@@ -336,10 +343,16 @@
         <circle class="reload-bg" cx="50" cy="50" r="40"></circle>
         <circle id="reload-arc" class="reload-arc" cx="50" cy="50" r="40" transform="rotate(-90 50 50)"></circle>
       </svg>
-      <div class="reload-label">主炮</div>
+      <div id="reload-label" class="reload-label">主炮</div>
     </div>
   </div>
-  <div class="hud-bl"><canvas id="radar" width="168" height="168"></canvas></div>
+  <div class="hud-bl">
+    <div id="mg" class="panel mg">
+      <div class="row"><span class="tag">机枪</span><span id="mg-num" class="num">60</span></div>
+      <div class="bar"><div id="mg-fill" class="bar-fill"></div></div>
+    </div>
+    <canvas id="radar" width="168" height="168"></canvas>
+  </div>
   <div id="banner" class="banner"><div id="banner-main" class="banner-main"></div><div id="banner-sub" class="banner-sub"></div></div>
   <div id="toast" class="toast"></div>
   <div id="crosshair"></div>

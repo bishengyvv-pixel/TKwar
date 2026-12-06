@@ -24,13 +24,13 @@ test("抬头瞄准：俯仰按 elevRate 限速上升，最终钳在 elevMax", ()
   const dt = 1 / 60;
   d.aimTurret(dt, cam, 0, 0, stats);
   assert.ok(Math.abs(d.gunPitch - P.elevRate * dt) < 1e-9, "第一帧只走一个限速步长");
-  for (let i = 0; i < 120; i++) d.aimTurret(dt, cam, 0, 0, stats);
+  for (let i = 0; i < 200; i++) d.aimTurret(dt, cam, 0, 0, stats);
   assert.equal(d.gunPitch, P.elevMax);
 });
 
 test("压低瞄准：俯仰钳在 elevMin", () => {
   const d = new Drive();
-  for (let i = 0; i < 240; i++) d.aimTurret(1 / 60, cameraAt(-50), 0, 0, stats);
+  for (let i = 0; i < 400; i++) d.aimTurret(1 / 60, cameraAt(-50), 0, 0, stats);
   assert.equal(d.gunPitch, P.elevMin);
 });
 
@@ -45,7 +45,7 @@ test("贴脸（水平距离 < 3）：俯仰回 0，避免 atan2 抽搐", () => {
       return out;
     }
   };
-  for (let i = 0; i < 90; i++) d.aimTurret(1 / 60, cam, 0, 0, stats);
+  for (let i = 0; i < 300; i++) d.aimTurret(1 / 60, cam, 0, 0, stats);
   assert.equal(d.gunPitch, 0);
 });
 

@@ -34,7 +34,7 @@ function stepFor(drive, seconds, controls, dt = 1 / 60, world = freeWorld()) {
 
 test("前进加速到极速并保持", () => {
   const d = new Drive();
-  stepFor(d, 2, { throttle: 1, steer: 0 });
+  stepFor(d, 4, { throttle: 1, steer: 0 });
   assert.ok(Math.abs(d.speed - P.maxSpeed) < 1e-6);
 });
 
@@ -98,7 +98,7 @@ test("撞墙：实际位移不足时速度指数衰减", () => {
 test("受伤扣装甲并置闪白，归零后死亡", () => {
   const c = new Combat(makePlayerStats);
   assert.equal(c.hit(30), 30);
-  assert.equal(c.hp, 70);
+  assert.equal(c.hp, P.maxHp - 30);
   assert.equal(c.hurtFlash, 0.25);
 
   c.hit(1000);
@@ -137,9 +137,9 @@ test("护盾充能进度随计时推进", () => {
 
 test("治疗被装甲上限截断", () => {
   const c = new Combat(makePlayerStats);
-  c.hp = 90;
+  c.hp = P.maxHp - 10;
   assert.equal(c.heal(50), 10);
-  assert.equal(c.hp, 100);
+  assert.equal(c.hp, P.maxHp);
 });
 
 test("主炮按装填时间开火，机枪按射速开火", () => {
@@ -172,4 +172,26 @@ test("操作映射：W/S 与 A/D，死亡时不接受输入", () => {
   assert.deepEqual(readControls(input({ keys: ["KeyW", "KeyA"] }), true), { throttle: 1, steer: 1 });
   assert.deepEqual(readControls(input({ keys: ["KeyS", "KeyD"] }), true), { throttle: -1, steer: -1 });
   assert.deepEqual(readControls(input({ keys: ["KeyW", "KeyA"] }), false), { throttle: 0, steer: 0 });
+});
+
+test("机枪弹链：打空 60 发进入换弹，换弹期间不能射击", () => {
+  const w = new Weapons();
+  const s2 = stats();
+  let shots = 0;
+  const actions = { cannon: () => {}, mg: () => { shots++; } };
+  const MG = CFG.mg;
+  let fired = 0;
+  for (let i = 0; i < 400 && fired < MG.ammo; i++) {
+    if (w.fire(s2, input({ right: true }), actions)) fired++;
+    w.tick(1 / s2.mgRate);
+  }
+  assert.equal(fired, MG.ammo, "打空整条弹链");
+  assert.equal(w.mgAmmo, 0);
+  assert.ok(w.mgReload > 0 && w.mgReload <= MG.reload, "自动进入换弹");
+
+  w.tick(MG.reload / 2);
+  assert.equal(w.fire(s2, input({ right: true }), actions), false, "换弹中不能开火");
+  w.tick(MG.reload / 2 + 1e-6);
+  assert.equal(w.mgAmmo, MG.ammo, "换弹完成补满");
+  assert.equal(w.fire(s2, input({ right: true }), actions), true);
 });

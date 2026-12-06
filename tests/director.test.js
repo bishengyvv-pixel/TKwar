@@ -31,10 +31,11 @@ test("每 5 波一个 Boss", () => {
 });
 
 test("同屏上限与刷怪间隔", () => {
-  assert.equal(concurrentCap(1), 7);
-  assert.equal(concurrentCap(100), 26);
-  assert.ok(Math.abs(spawnInterval(1) - 1.34) < 1e-9);
-  assert.equal(spawnInterval(100), 0.35);
+  const D = CFG.director;
+  assert.equal(concurrentCap(1), Math.floor(D.capBase + D.capPerWave));
+  assert.equal(concurrentCap(100), D.capMax);
+  assert.ok(Math.abs(spawnInterval(1) - (D.intervalBase - D.intervalPerWave)) < 1e-9);
+  assert.equal(spawnInterval(100), D.intervalMin);
 });
 
 test("出生点满足距离、场地范围与障碍约束", () => {

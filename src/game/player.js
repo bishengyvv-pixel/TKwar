@@ -48,6 +48,11 @@ export class Player {
   get alive() { return this.combat.alive; }
   set alive(v) { this.combat.alive = v; }
   get reload() { return this.weapons.reload; }
+  get mgAmmo() { return this.weapons.mgAmmo; }
+  get mgAmmoMax() { return this.weapons.mgAmmoMax; }
+  get mgReloading() { return this.weapons.mgReloading; }
+  get mgReloadProgress() { return this.weapons.mgReloadProgress; }
+  get mgReload() { return this.weapons.mgReload; }
   get shieldReady() { return this.combat.shieldReady; }
   set shieldReady(v) { this.combat.shieldReady = v; }
   get shieldTimer() { return this.combat.shieldTimer; }

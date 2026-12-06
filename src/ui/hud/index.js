@@ -8,6 +8,7 @@ import { createBossWidget } from "./widgets/boss.js";
 import { createCrosshairWidget } from "./widgets/crosshair.js";
 import { createDangerWidget } from "./widgets/danger.js";
 import { createHurtWidget } from "./widgets/hurt.js";
+import { createMgWidget } from "./widgets/mg.js";
 import { createRadarWidget } from "./widgets/radar.js";
 import { createReloadWidget } from "./widgets/reload.js";
 import { createScoreWidget } from "./widgets/score.js";
@@ -35,6 +36,10 @@ function elements() {
     hi: $("hi-text"),
     reload: $("reload"),
     reloadArc: $("reload-arc"),
+    reloadLabel: $("reload-label"),
+    mg: $("mg"),
+    mgFill: $("mg-fill"),
+    mgNum: $("mg-num"),
     radar: $("radar"),
     banner: $("banner"),
     bannerMain: $("banner-main"),
@@ -66,6 +71,7 @@ export class Hud {
       createBossWidget(this.el),
       createScoreWidget(this.el),
       createReloadWidget(this.el),
+      createMgWidget(this.el),
       createCrosshairWidget(this.el),
       this.hurtWidget,
       createDangerWidget(this.el, this.state),
