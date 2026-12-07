@@ -15,7 +15,8 @@ export function killEnemy(e, opts, ctx) {
   ctx.wreck(e);
   if (boss) e.boss.phase = "dead";
   ctx.trauma(boss ? 0.9 : 0.25);
-  ctx.sfx(boss ? "explodeBig" : "explode");
+  // 普通击杀用"金属崩裂"的短声，不能借爆炸声——否则机枪连杀会被听成开炮
+  ctx.sfx(boss ? "explodeBig" : e.selfDestruct ? "explode" : "kill");
 
   if (!e.selfDestruct) {
     const before = ctx.score.value;

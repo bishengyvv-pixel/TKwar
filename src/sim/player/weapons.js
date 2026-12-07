@@ -6,8 +6,6 @@ const MG = CFG.mg;
 
 export class Weapons {
   constructor() {
-    // 副武器选择：coax = 同轴机枪（跟炮塔），aa = 防空机枪（独立枪架）
-    this.mgMode = "coax";
     this.reset();
   }
 
@@ -18,11 +16,6 @@ export class Weapons {
     this.mgAmmo = MG.ammo;
     this.mgAmmoMax = MG.ammo;
     this.mgReload = 0;
-  }
-
-  setMgMode(mode) {
-    if (mode === "coax" || mode === "aa") this.mgMode = mode;
-    return this.mgMode;
   }
 
   get mgReloading() {
@@ -55,13 +48,12 @@ export class Weapons {
       fired = true;
     }
     const wantMg = input.mouse.right || input.clicked.right || input.down("Space");
-    if (wantMg && this.mgTimer <= 0 && this.mgReload <= 0 && this.mgAmmo >= 1) {
+    if (wantMg && this.mgTimer <= 0 && this.mgReload <= 0 && this.mgAmmo >= 2) {
       this.mgTimer = 1 / stats.mgRate;
-      // 只开当前选中的那挺：同轴跟炮塔，防空跟独立枪架（共用一条弹链）
-      this.mgAmmo -= 1;
+      // 一次扣扳机两挺齐射：同轴 + 防空，各打一发
+      this.mgAmmo -= 2;
       if (this.mgAmmo <= 0) this.mgReload = MG.reload;
-      const act = actions[this.mgMode] || actions.mg;
-      if (act) act();
+      actions.mg();
       fired = true;
     }
     return fired;

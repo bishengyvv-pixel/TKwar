@@ -4,6 +4,7 @@ export const MIN_GAP = {
   hit: 0.05,
   enemyShot: 0.07,
   explode: 0.05,
+  kill: 0.04,
   break: 0.06,
   hurt: 0.08,
   pickup: 0.08,
@@ -21,6 +22,12 @@ export const SOUNDS = {
   mg(a) {
     a._noise(0.06, 0.32, 3200, 900, 0.7, "bandpass");
     a._tone("square", 240, 120, 0.05, 0.12);
+  },
+  // 普通敌人被击毁：短促的金属崩裂，不能做成爆炸（机枪连杀会像在开炮）
+  kill(a) {
+    a._noise(0.13, 0.34, 2600, 720, 0.9, "bandpass");
+    a._tone("triangle", 240, 96, 0.11, 0.16);
+    a._noise(0.17, 0.22, 520, 110, 0.6);
   },
   explode(a) {
     a._noise(0.5, 0.75, 1400, 90, 0.7);

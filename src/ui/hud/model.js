@@ -106,9 +106,6 @@ export function buildHudModel(game, out = createHudModel()) {
   out.mg.text = out.mg.reloading
     ? "换弹 " + Math.max(0, p.mgReload || 0).toFixed(1) + "s"
     : String(Math.ceil(ammo));
-  // 2 / 3 切换的是哪一挺机枪，标签要跟着变
-  out.mg.mode = p.mgMode === "aa" ? "aa" : "coax";
-  out.mg.label = out.mg.mode === "aa" ? "机枪 防空" : "机枪 同轴";
 
   // 外层大环 = 玩家瞄准点投影（屏幕正中那条视线在 y=aimPlaneY 上的落点）。
   if (!out.aim) out.aim = { x: 50, y: 50, on: true };

@@ -9,17 +9,6 @@ export function handleKeys(game) {
     // 刚因退出指针锁定而暂停时，同一下 Esc 不再立刻恢复
     else if (game.state === "PAUSED" && performance.now() - game.pauseAt > 250) game.resume();
   }
-  if (game.state === "PLAYING") {
-    // 2 切同轴机枪、3 切防空机枪（共用一条弹链，各自开火）
-    if (inp.pressed("Digit2") || inp.pressed("Numpad2")) {
-      game.player.setMgMode("coax");
-      game.hud.toast("同轴机枪");
-    }
-    if (inp.pressed("Digit3") || inp.pressed("Numpad3")) {
-      game.player.setMgMode("aa");
-      game.hud.toast("防空机枪");
-    }
-  }
   if (game.state === "UPGRADE") {
     for (let i = 0; i < 3; i++) {
       if (inp.pressed("Digit" + (i + 1)) || inp.pressed("Numpad" + (i + 1))) {
