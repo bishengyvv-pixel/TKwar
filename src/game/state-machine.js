@@ -41,6 +41,8 @@ export function startGame(game) {
   game.hud.show(true);
   document.body.classList.add("playing");
   game.audio.unlock();
+  // 开局一次性的引擎启动声（采样未就绪时静默，不叠合成）
+  game.audio.play("engineStart");
   game.last = performance.now();
   game.beginWave(1);
 }

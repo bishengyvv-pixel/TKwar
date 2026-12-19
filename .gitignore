@@ -24,3 +24,6 @@ docs/gamesound/
 tools/audio/*.dll
 # 本地音效素材包（Tiger 引擎采样，版权归原站，只本地试听）
 docs/audio/tiger/
+# 同上：开炮/爆炸候选与前后对比页含提取的 War Thunder 音频，只本地试听
+docs/audio/candidates/
+docs/audio/preview/

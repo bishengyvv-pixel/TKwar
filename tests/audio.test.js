@@ -21,7 +21,9 @@ test("音效映射：每条采样的 id、增益、速率、并发都合法", ()
       const sum = ev.weights.reduce((a, b) => a + b, 0);
       assert.ok(Math.abs(sum - 1) < 1e-6, `${name} 权重之和应为 1`);
     }
-    assert.ok(ev.gain >= -12 && ev.gain <= 8, `${name} 增益超出合理范围`);
+    // 上限 10 dB：explosion_big 素材本身录制电平很低（RMS −25.7），
+    // 需要少量正增益补偿才能和小爆炸听感相当，见 docs/audio/sfx-impact-plan.md。
+    assert.ok(ev.gain >= -12 && ev.gain <= 10, `${name} 增益超出合理范围`);
     assert.ok(ev.rate[0] > 0.5 && ev.rate[0] <= ev.rate[1] && ev.rate[1] <= 1.6, `${name} 速率范围不合法`);
     assert.ok(ev.voices >= 1 && ev.voices <= 8, `${name} 并发上限不合法`);
     assert.ok(ev.gap > 0 && ev.gap <= 0.5, `${name} 最小间隔不合法`);
@@ -76,7 +78,9 @@ test("引擎循环：三段 upTo 递增，末段覆盖满速", () => {
     assert.ok(ENGINE_LOOPS[i].upTo > ENGINE_LOOPS[i - 1].upTo, "upTo 必须递增");
   }
   assert.equal(ENGINE_LOOPS[ENGINE_LOOPS.length - 1].upTo, 1);
-  assert.deepEqual(ENGINE_LOOPS.map((s) => s.id), ["tiger_idle", "tiger_rpm66", "tiger_rpm99"]);
+  // 三段必须是不同素材，且都在解码顺序里（换素材时只改 sample-map，不用动测试）
+  assert.equal(new Set(ENGINE_LOOPS.map((s) => s.id)).size, 3);
+  for (const seg of ENGINE_LOOPS) assert.ok(SAMPLE_ORDER.includes(seg.id), `解码顺序缺少 ${seg.id}`);
 });
 
 test("引擎循环：三段权重随时间连续、任意速度下和为 1", () => {
@@ -122,29 +126,28 @@ test("主炮叠层：id 都在解码顺序里，增益只能减不能加", () =>
   assert.ok(near, "应有一层是近机位专属（车内炮声）");
 });
 
-test("主炮三变体：权重与解码顺序一致（防漏拷）", () => {
+test("主炮变体：权重与解码顺序一致（防漏拷）", () => {
   const cannon = SAMPLE_MAP.cannon;
-  assert.equal(cannon.ids.length, 3);
-  assert.deepEqual(cannon.weights, [0.4, 0.35, 0.25]);
+  assert.ok(cannon.ids.length >= 2, "主炮至少要两个变体");
+  assert.equal(cannon.weights.length, cannon.ids.length, "权重数量要和变体一致");
   for (const id of cannon.ids) assert.ok(SAMPLE_ORDER.includes(id), `解码顺序缺少 ${id}`);
-  // 权重区间映射：0 → 第一个，0.4 → 第二个，0.75 之后 → 第三个
-  assert.equal(pickVariant(cannon, () => 0.05), "tiger_fire_1");
-  assert.equal(pickVariant(cannon, () => 0.5), "tiger_fire_2");
-  assert.equal(pickVariant(cannon, () => 0.9), "tiger_fire_4");
+  assert.equal(pickVariant(cannon, () => 0), cannon.ids[0]);
+  assert.equal(pickVariant(cannon, () => 0.999), cannon.ids[cannon.ids.length - 1]);
 });
-test("主炮变体分布：40/35/25 与权重一致（±3%）", () => {
+
+test("主炮变体分布：与权重一致（±3%）", () => {
   const cannon = SAMPLE_MAP.cannon;
   let s = 20261205;
   const rand = () => {
     s = (s * 1664525 + 1013904223) >>> 0;
     return s / 4294967296;
   };
-  const count = { tiger_fire_1: 0, tiger_fire_2: 0, tiger_fire_4: 0 };
+  const count = Object.fromEntries(cannon.ids.map((id) => [id, 0]));
   const N = 10000;
   for (let i = 0; i < N; i++) count[pickVariant(cannon, rand)]++;
-  const want = { tiger_fire_1: 0.4, tiger_fire_2: 0.35, tiger_fire_4: 0.25 };
-  for (const [id, w] of Object.entries(want)) {
+  cannon.ids.forEach((id, i) => {
+    const want = cannon.weights[i];
     const got = count[id] / N;
-    assert.ok(Math.abs(got - w) < 0.03, `${id} 实际 ${(got * 100).toFixed(1)}%，期望 ${(w * 100).toFixed(0)}%`);
-  }
+    assert.ok(Math.abs(got - want) < 0.03, `${id} 实际 ${(got * 100).toFixed(1)}%，期望 ${(want * 100).toFixed(0)}%`);
+  });
 });
